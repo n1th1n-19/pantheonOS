@@ -43,3 +43,19 @@ teardown() { rm -rf "$TMP"; }
   debugfs -R 'cat /var/lib/dpkg/status' "$ROOTFS_IMG" 2>/dev/null | grep -q '^Package: adaptation-hybris-api33$'
   debugfs -R 'stat /etc/systemd/system/multi-user.target.wants/pantheon-usb-net.service' "$ROOTFS_IMG" 2>/dev/null | grep -q Inode
 }
+
+@test "dry run with --device adds that phone's rootfs files" {
+  run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out" --device f13 --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"devices/f13/rootfs"* ]]
+}
+
+@test "refuses a device without a folder" {
+  run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out" --device nosuchphone --dry-run
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"nosuchphone"* ]]
+}
+
+@test "the recipe installs Wi-Fi, the APEX mounter's unzip and ping" {
+  for p in wpasupplicant unzip iputils-ping; do grep -qx "      - $p" "$REPO/osiris/rootfs/pantheon.yaml"; done
+}

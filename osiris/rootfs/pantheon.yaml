@@ -34,11 +34,18 @@ actions:
       - iproute2
       - dnsmasq-base
       - network-manager
+      - wpasupplicant
+      - unzip
+      - iputils-ping
       - less
 
   - action: overlay
     description: PantheonOS files (USB network link, SSH policy)
     source: overlay
+
+  - action: overlay
+    description: files for one phone model (devices/CODENAME/rootfs/overlay; empty without --device)
+    source: device/overlay
 
   - action: overlay
     description: the owner's SSH public key, picked up by setup.sh (not /tmp, which debos hides with a tmpfs)
@@ -49,6 +56,11 @@ actions:
     description: hostname, user, services
     chroot: true
     script: setup.sh {{ $hostname }}
+
+  - action: run
+    description: setup for one phone model (devices/CODENAME/rootfs/setup.sh; does nothing without --device)
+    chroot: true
+    script: device/setup.sh
 
   - action: run
     description: ext4 image without features the 4.19 kernel cannot mount
