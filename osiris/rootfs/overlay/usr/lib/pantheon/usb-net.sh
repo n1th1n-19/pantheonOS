@@ -36,7 +36,9 @@ configfs_start() {
     exit 1
   }
   write "$GADGET/UDC" "$udc"
-  IFACE=usb0
+  # The function reports its network interface; Samsung kernels do not always call it usb0.
+  IFACE="$(cat "$GADGET/functions/rndis.usb0/ifname" 2>/dev/null || true)"
+  case "$IFACE" in "" | unnamed*) IFACE=usb0 ;; esac
 }
 
 android_usb_start() {
@@ -56,6 +58,13 @@ network_up() {
   dnsmasq --interface="$IFACE" --bind-interfaces --port=0 --leasefile-ro \
     --dhcp-range="$PC_IP,$PC_IP,255.255.255.0,12h" --pid-file=/run/pantheon-usb-dnsmasq.pid
 }
+
+# Keep a record on the phone: this link is the only way in, so a failure must be readable later.
+if [ -z "${PANTHEON_CONFIGFS:-}" ]; then
+  exec >>/var/log/pantheon-usb-net.log 2>&1
+  date
+  set -x
+fi
 
 case "${1:-}" in
   start)

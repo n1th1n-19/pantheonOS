@@ -22,6 +22,14 @@ teardown() { rm -rf "$T"; }
   [ "$(cat "$g/strings/0x409/product")" = "PantheonOS" ]
 }
 
+@test "uses the interface name the RNDIS function reports, not a guess" {
+  mkdir -p "$T/config/usb_gadget/pantheon/functions/rndis.usb0"
+  echo rndis0 >"$T/config/usb_gadget/pantheon/functions/rndis.usb0/ifname"
+  run "$SCRIPT" start
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"on rndis0"* ]]
+}
+
 @test "prints the address the PC should use" {
   run "$SCRIPT" start
   [[ "$output" == *"172.16.42.1"* ]]

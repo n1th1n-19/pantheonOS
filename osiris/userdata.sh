@@ -33,6 +33,10 @@ for f in "$@"; do
   total=$((total + $(stat -c %s "$f")))
 done
 
+# mke2fs -d finds a sparse file's data with FIEMAP; on btrfs, blocks not yet flushed look like holes
+# and are silently skipped (seen after patching rootfs.img with debugfs). Flush the inputs first.
+sync "$@"
+
 mkdir -p "$out"
 work="$(mktemp -d "$out/.userdata.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
