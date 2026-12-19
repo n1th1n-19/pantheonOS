@@ -22,9 +22,25 @@ teardown() { rm -rf "$T"; }
   [ "$(cat "$g/strings/0x409/product")" = "PantheonOS" ]
 }
 
+@test "uses the interface name the RNDIS function reports, not a guess" {
+  mkdir -p "$T/config/usb_gadget/pantheon/functions/rndis.usb0"
+  echo rndis0 >"$T/config/usb_gadget/pantheon/functions/rndis.usb0/ifname"
+  run "$SCRIPT" start
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"on rndis0"* ]]
+}
+
 @test "prints the address the PC should use" {
   run "$SCRIPT" start
   [[ "$output" == *"172.16.42.1"* ]]
+}
+
+@test "prefers android_usb when both exist (Samsung's configfs gadget passes no data)" {
+  mkdir -p "$T/sys/class/android_usb/android0"
+  run "$SCRIPT" start
+  [ "$status" -eq 0 ]
+  [ "$(cat "$T/sys/class/android_usb/android0/functions")" = "rndis" ]
+  [ ! -d "$T/config/usb_gadget/pantheon" ]
 }
 
 @test "falls back to android_usb when there is no configfs gadget directory" {

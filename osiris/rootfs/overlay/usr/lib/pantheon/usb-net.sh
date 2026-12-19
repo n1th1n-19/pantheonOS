@@ -1,7 +1,6 @@
 #!/bin/sh
 # Turns the phone's USB port into a network link (RNDIS) so a PC reaches it at 172.16.42.1, and
-# hands the PC 172.16.42.2 over DHCP. Uses configfs when the kernel offers it, else Samsung's older
-# android_usb interface.
+# hands the PC 172.16.42.2 over DHCP. Uses Samsung's android_usb interface when present, else configfs.
 # Usage: usb-net.sh start|stop
 # PANTHEON_CONFIGFS, PANTHEON_SYSFS: alternative roots (tests); PANTHEON_DRY_NET=1 skips ip/dnsmasq.
 set -eu
@@ -37,7 +36,9 @@ configfs_start() {
     exit 1
   }
   write "$GADGET/UDC" "$udc"
-  IFACE=usb0
+  # The function reports its network interface; Samsung kernels do not always call it usb0.
+  IFACE="$(cat "$GADGET/functions/rndis.usb0/ifname" 2>/dev/null || true)"
+  case "$IFACE" in "" | unnamed*) IFACE=usb0 ;; esac
 }
 
 android_usb_start() {
@@ -58,12 +59,21 @@ network_up() {
     --dhcp-range="$PC_IP,$PC_IP,255.255.255.0,12h" --pid-file=/run/pantheon-usb-dnsmasq.pid
 }
 
+# Keep a record on the phone: this link is the only way in, so a failure must be readable later.
+if [ -z "${PANTHEON_CONFIGFS:-}" ]; then
+  exec >>/var/log/pantheon-usb-net.log 2>&1
+  date
+  set -x
+fi
+
 case "${1:-}" in
   start)
-    if [ -d "$CONFIGFS/usb_gadget" ]; then
-      configfs_start
-    elif [ -d "$ANDROID_USB" ]; then
+    # android_usb first, the order Halium's ramdisk uses: on the F13 the configfs gadget enumerates
+    # but passes no data, while android_usb works.
+    if [ -d "$ANDROID_USB" ]; then
       android_usb_start
+    elif [ -d "$CONFIGFS/usb_gadget" ]; then
+      configfs_start
     else
       echo "usb-net: no USB gadget support (neither configfs nor android_usb)" >&2
       exit 1
