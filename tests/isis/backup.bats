@@ -41,8 +41,35 @@ teardown() { isis_teardown; }
   [ "$(stat -c %a "$d")" = "700" ]
 }
 
+@test "survives a USB drop in the middle of a partition" {
+  FAKE_FLAKY_ONCE=boot run "$ISIS/backup.sh" --out "$OUT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"retry"* ]]
+  cmp "$(backup_dir)/boot.img" "$FAKE_PHONE/partitions/boot"
+}
+
+@test "compresses chunks on the phone (raw streams of some data drop the USB link)" {
+  "$ISIS/backup.sh" --out "$OUT"
+  grep -q 'bs=1M skip=0 count=16 2>/dev/null | gzip -1' "$FAKE_PHONE/adb.log"
+}
+
+@test "falls back to base64 when compressed transfers keep dropping" {
+  FAKE_FAIL_GZIP=boot run "$ISIS/backup.sh" --out "$OUT"
+  [ "$status" -eq 0 ]
+  cmp "$(backup_dir)/boot.img" "$FAKE_PHONE/partitions/boot"
+  grep -q 'count=16 2>/dev/null | base64' "$FAKE_PHONE/adb.log"
+}
+
+@test "assembles partitions larger than one chunk exactly" {
+  head -c $((5 * 1024 * 1024 / 2)) /dev/urandom >"$FAKE_PHONE/partitions/super"
+  ISIS_CHUNK_MB=1 run "$ISIS/backup.sh" --out "$OUT"
+  [ "$status" -eq 0 ]
+  cmp "$(backup_dir)/super.img" "$FAKE_PHONE/partitions/super"
+  [ "$(grep -c 'bs=1M skip=2 count=1 2>/dev/null' "$FAKE_PHONE/adb.log")" -ge 1 ]
+}
+
 @test "stops with an error when a copy does not match the phone" {
-  FAKE_CORRUPT=boot run "$ISIS/backup.sh" --out "$OUT"
+  FAKE_CORRUPT=boot ISIS_RETRIES=2 run "$ISIS/backup.sh" --out "$OUT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"boot"* ]]
   [[ "$output" == *"mismatch"* ]]
@@ -77,6 +104,7 @@ teardown() { isis_teardown; }
   d="$(backup_dir)"
   tar -tf "$d/data.tar" | grep -q 'debian/marker'
   grep -q 'data.tar' "$d/SHA256SUMS"
+  [ ! -e "$FAKE_PHONE/tmp/isis-data.tar" ]
 }
 
 @test "an unknown phone falls back to the template and says so" {

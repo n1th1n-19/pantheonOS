@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Stand-in for adb that answers the commands Isis sends, from a fixture folder ($FAKE_PHONE):
-#   partitions/<name>   partition contents
+#   partitions/<name>   contents of /dev/block/by-name/<name>
+#   tmp/                contents of /data/local/tmp
 #   props/<prop>        getprop values
 #   serial              serial number
 #   data/               files under /data for --with-data
-# FAKE_CORRUPT=<name> makes reads of that partition differ from the phone-side hash.
+# FAKE_CORRUPT=<name>     every read of that partition differs from the phone-side hash.
+# FAKE_FAIL_GZIP=<name>  gzip transfers of that partition always drop (incompressible data); base64 works.
+# FAKE_FLAKY_ONCE=<name>  the first chunk read of that partition is cut short (a USB drop), later reads are fine.
 # Every call is appended to $FAKE_PHONE/adb.log.
 set -euo pipefail
 
@@ -20,6 +23,7 @@ case "$1" in
     echo device
     exit 0
     ;;
+  wait-for-device) exit 0 ;;
   exec-out) shift ;;
   *)
     echo "fake-adb: unsupported command: $*" >&2
@@ -28,35 +32,66 @@ case "$1" in
 esac
 
 cmd="$*"
-case "$cmd" in
-  "getprop "*)
-    prop="${cmd#getprop }"
-    cat "$FAKE_PHONE/props/$prop" 2>/dev/null || echo ""
-    ;;
-  *"cd /dev/block/by-name"*)
-    for f in "$FAKE_PHONE"/partitions/*; do
-      n="${f##*/}"
-      bytes=$(wc -c <"$f")
-      echo "$n $(((bytes + 511) / 512))"
-    done
-    ;;
-  *"sha256sum /dev/block/by-name/"*)
-    n="${cmd##*/dev/block/by-name/}"
-    n="${n%%[\' ]*}"
-    h=$(sha256sum <"$FAKE_PHONE/partitions/$n" | cut -d' ' -f1)
-    echo "$h  /dev/block/by-name/$n"
-    ;;
-  *"dd if=/dev/block/by-name/"*)
-    n="${cmd##*dd if=/dev/block/by-name/}"
-    n="${n%%[\' ]*}"
-    cat "$FAKE_PHONE/partitions/$n"
-    if [ "${FAKE_CORRUPT:-}" = "$n" ]; then printf 'X'; fi
-    ;;
-  *"tar -cf - -C /data"*)
-    tar -cf - -C "$FAKE_PHONE/data" .
-    ;;
-  *)
-    echo "fake-adb: unsupported exec-out: $cmd" >&2
-    exit 2
-    ;;
-esac
+
+# Phone path to fixture file.
+local_path() {
+  case "$1" in
+    /dev/block/by-name/*) echo "$FAKE_PHONE/partitions/${1#/dev/block/by-name/}" ;;
+    /data/local/tmp/*) echo "$FAKE_PHONE/tmp/${1#/data/local/tmp/}" ;;
+    *)
+      echo "fake-adb: unknown path $1" >&2
+      exit 2
+      ;;
+  esac
+}
+
+# Prints the bytes a `dd if=P bs=1M skip=S count=C` would read.
+slice() {
+  local file="$1" skip="$2" count="$3"
+  dd if="$file" bs=1M skip="$skip" count="$count" 2>/dev/null
+}
+
+if [[ "$cmd" == "getprop "* ]]; then
+  cat "$FAKE_PHONE/props/${cmd#getprop }" 2>/dev/null || echo ""
+elif [[ "$cmd" == *"cd /dev/block/by-name"* ]]; then
+  for f in "$FAKE_PHONE"/partitions/*; do
+    bytes=$(wc -c <"$f")
+    echo "${f##*/} $(((bytes + 511) / 512))"
+  done
+elif [[ "$cmd" =~ dd\ if=([^ ]+)\ bs=1M\ skip=([0-9]+)\ count=([0-9]+) ]]; then
+  path="${BASH_REMATCH[1]}" skip="${BASH_REMATCH[2]}" count="${BASH_REMATCH[3]}"
+  file="$(local_path "$path")"
+  name="${path##*/}"
+  if [[ "$cmd" == *"| sha256sum"* ]]; then
+    h=$(slice "$file" "$skip" "$count" | sha256sum | cut -d' ' -f1)
+    echo "$h  -"
+  else
+    flag="$FAKE_PHONE/flaky-done"
+    if [ "${FAKE_FLAKY_ONCE:-}" = "$name" ] && [ ! -e "$flag" ]; then
+      touch "$flag"
+      slice "$file" "$skip" "$count" | gzip -1 | head -c 3
+      exit 1
+    fi
+    if [ "${FAKE_FAIL_GZIP:-}" = "$name" ] && [[ "$cmd" == *"| gzip -1"* ]]; then
+      slice "$file" "$skip" "$count" | gzip -1 | head -c 3
+      exit 1
+    fi
+    {
+      slice "$file" "$skip" "$count"
+      if [ "${FAKE_CORRUPT:-}" = "$name" ]; then printf 'X'; fi
+    } | if [[ "$cmd" == *"| gzip -1"* ]]; then gzip -1; elif [[ "$cmd" == *"| base64"* ]]; then base64; else cat; fi
+  fi
+elif [[ "$cmd" =~ sha256sum\ ([^ \']+) ]]; then
+  file="$(local_path "${BASH_REMATCH[1]}")"
+  echo "$(sha256sum <"$file" | cut -d' ' -f1)  ${BASH_REMATCH[1]}"
+elif [[ "$cmd" =~ stat\ -c\ %s\ ([^ \']+) ]]; then
+  wc -c <"$(local_path "${BASH_REMATCH[1]}")"
+elif [[ "$cmd" == *"tar -cf /data/local/tmp/isis-data.tar -C /data"* ]]; then
+  mkdir -p "$FAKE_PHONE/tmp"
+  tar -cf "$FAKE_PHONE/tmp/isis-data.tar" -C "$FAKE_PHONE/data" .
+elif [[ "$cmd" == *"rm -f /data/local/tmp/isis-data.tar"* ]]; then
+  rm -f "$FAKE_PHONE/tmp/isis-data.tar"
+else
+  echo "fake-adb: unsupported exec-out: $cmd" >&2
+  exit 2
+fi
