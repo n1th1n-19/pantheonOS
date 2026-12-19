@@ -1,0 +1,74 @@
+# Mimir model catalog: the models PantheonOS offers by default.
+# Every file is pinned to a repository commit and a SHA-256 (the Hugging Face LFS object id).
+# kv_f16_bytes_per_token = 2 (K and V) x attention layers x KV heads x head dim x 2 bytes, from the
+# model's config.json; hybrid models only count their full-attention layers.
+
+[[model]]
+id = "qwen3.5-2b"
+name = "Qwen3.5 2B"
+job = "chat"
+repo = "unsloth/Qwen3.5-2B-GGUF"
+revision = "f6d5376be1edb4d416d56da11e5397a961aca8ae"
+file = "Qwen3.5-2B-Q4_0.gguf"
+bytes = 1214873856
+sha256 = "cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1"
+license = "apache-2.0"
+kv_f16_bytes_per_token = 12288
+default_ctx = 4096
+
+[[model]]
+id = "qwen3.5-0.8b"
+name = "Qwen3.5 0.8B"
+job = "chat"
+repo = "ggml-org/Qwen3.5-0.8B-GGUF"
+revision = "1c0b5292de5ccd62235595d1557c0d70d46c3d9d"
+file = "Qwen3.5-0.8B-Q4_0.gguf"
+bytes = 563036064
+sha256 = "57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf"
+license = "apache-2.0"
+kv_f16_bytes_per_token = 12288
+default_ctx = 4096
+
+[[model]]
+id = "lfm2.5-1.2b"
+name = "LFM2.5 1.2B Instruct"
+job = "chat"
+repo = "LiquidAI/LFM2.5-1.2B-Instruct-GGUF"
+revision = "8ed288026e23958ad9dfa92d53ed773a8eee7125"
+file = "LFM2.5-1.2B-Instruct-Q4_0.gguf"
+bytes = 695751488
+sha256 = "2ea801949d760cdf1a2cc04a54262c22c3c0c54f0769d57760c9adeb0e59233f"
+license = "lfm1.0"
+kv_f16_bytes_per_token = 12288
+default_ctx = 4096
+
+[[model]]
+id = "granite-4.2-3b"
+name = "Granite 4.2 3B"
+job = "chat"
+repo = "ibm-granite/granite-4.2-3b-GGUF"
+revision = "c40945d71cd90f249a56985e8155551a9188dc30"
+file = "granite-4.2-3b-Q4_0.gguf"
+bytes = 2129118752
+sha256 = "d34a4a7c0b230d3f544eca502beb7e04efc3a0ebd59e2f2df50058f23cc20711"
+license = "apache-2.0"
+kv_f16_bytes_per_token = 81920
+default_ctx = 4096
+
+[[model]]
+id = "smolvlm2-500m"
+name = "SmolVLM2 500M Video Instruct"
+job = "vision"
+repo = "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF"
+revision = "ccd7aae53bcb1997355c2f094959e72b3642ce17"
+file = "SmolVLM2-500M-Video-Instruct-Q8_0.gguf"
+bytes = 436808704
+sha256 = "6f67b8036b2469fcd71728702720c6b51aebd759b78137a8120733b4d66438bc"
+license = "apache-2.0"
+kv_f16_bytes_per_token = 40960
+default_ctx = 4096
+
+[model.mmproj]
+file = "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf"
+bytes = 108785184
+sha256 = "921dc7e259f308e5b027111fa185efcbf33db13f6e35749ddf7f5cdb60ef520b"

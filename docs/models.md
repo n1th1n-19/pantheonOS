@@ -18,6 +18,23 @@ until Metis measures them on the phone.
 | Embeddings | EmbeddingGemma 300M or a bge-small model | none | 0.1 to 0.3 GB | per model | no |
 | Text in images | PaddleOCR mobile | Tesseract, the vision model | 10 to 50 MB | Apache-2.0 | no |
 
+## The catalog
+
+The models above that run in llama.cpp are listed in `crates/mimir/catalog.toml`, each pinned to a
+Hugging Face commit and a SHA-256. The `mimir` tool reads it:
+
+```sh
+mimir list                                  # id, job, size, license
+mimir check granite-4.2-3b --ctx 4096       # fits in MemAvailable? exit 0 yes, 1 no, with the numbers
+mimir url qwen3.5-2b                        # download address at the pinned commit
+mimir verify qwen3.5-2b Qwen3.5-2B-Q4_0.gguf
+```
+
+A model fits when its weights, its vision projector, the KV cache for the chosen context (q8_0 by
+default) and 300 MiB for llama.cpp's buffers fit in `MemAvailable`. The KV cache size comes from each
+model's attention layer count, so hybrid models such as Qwen3.5 and LFM2.5, with 6 attention layers,
+need far less than Granite 4.2 3B with 40.
+
 ## Expected speed on the F13
 
 Measured under Android in the Friday project: LFM2.5 1.2B generated about 5 tokens per second with
