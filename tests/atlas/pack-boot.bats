@@ -53,6 +53,23 @@ unpack() { python3 "$ATLAS_TOOLS/mkbootimg/unpack_bootimg.py" --boot_img "$1" --
   python3 "$ATLAS_TOOLS/avb/avbtool.py" info_image --image new.img | grep -q "Algorithm: *NONE"
 }
 
+@test "--ramdisk also replaces the ramdisk and keeps the command line" {
+  head -c 60000 /dev/urandom >ramdisk.new
+  run "$REPO/atlas/pack-boot.sh" stock.img kernel.new new.img --ramdisk ramdisk.new
+  [ "$status" -eq 0 ]
+  info="$(python3 "$ATLAS_TOOLS/mkbootimg/unpack_bootimg.py" --boot_img new.img --out out)"
+  cmp out/kernel kernel.new
+  cmp out/ramdisk ramdisk.new
+  cmp out/dtb dtb
+  [[ "$info" == *"androidboot.hardware=test loglevel=4"* ]]
+}
+
+@test "--ramdisk with a missing file is refused" {
+  run "$REPO/atlas/pack-boot.sh" stock.img kernel.new new.img --ramdisk nope
+  [ "$status" -ne 0 ]
+  [ ! -e new.img ]
+}
+
 @test "refuses a kernel that does not fit the partition" {
   head -c 3000000 /dev/urandom >kernel.huge
   run "$REPO/atlas/pack-boot.sh" stock.img kernel.huge new.img
