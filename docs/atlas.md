@@ -48,8 +48,9 @@ downloads about 1.7 GB of kernel source and toolchain.
 
 ## Testing a new kernel on the phone
 
-Not done yet. This needs the owner present, because a kernel that does not boot can only be
-recovered by entering download mode with the buttons.
+Done for the F13 on 2026-12-20: the phone booted `4.19.198-atlas+` with Magisk root, Wi-Fi, audio
+output and the Friday stack working, and `/proc/config.gz` shows the Halium options. Always have the
+phone in hand for this test: a kernel that does not boot can only be recovered with the buttons.
 
 1. Verify the Isis backup: `isis/verify.sh <backup>`.
 2. Reboot to download mode: `adb reboot download`.
