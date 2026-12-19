@@ -24,6 +24,7 @@ isis_setup() {
   cp "$BATS_TEST_DIRNAME/helpers/fake-odin4" "$TMP/bin/odin4"
   chmod +x "$TMP/bin/adb" "$TMP/bin/odin4"
   export PATH="$TMP/bin:$PATH"
+  export ISIS_RETRY_DELAY=0
 }
 
 isis_teardown() {
