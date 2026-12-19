@@ -1,9 +1,9 @@
 # Link checking. PRs run offline (files and anchors only); the weekly job checks external URLs.
-include_fragments = true
-exclude_path = ["target", "node_modules"]
+include_fragments = "full"
+exclude_path = ["(^|/)target/", "(^|/)node_modules/"]
 exclude = [
   "^https://github.com/n1th1n-19/pantheonOS/(compare|releases/new)",
   "^mailto:",
 ]
-accept = [200, 206, 429]
+accept = ["200", "206", "429"]
 max_retries = 3
