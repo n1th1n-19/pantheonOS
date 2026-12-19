@@ -20,7 +20,7 @@ echo "atlas: $(sha256sum "$img" | cut -d' ' -f1)  $img"
 echo "atlas: the phone must be in download mode: adb reboot download, or power off, hold Vol Up + Vol Down, plug USB, press Vol Up"
 echo "atlas: if it does not boot afterwards: force restart (Vol Down + Power), enter download mode, then"
 echo "atlas:   isis/restore.sh <your backup> boot"
-echo "atlas: command: odin4 -a $work/AP_atlas.tar --reboot (after odin4 --check-only)"
+echo "atlas: command: odin4 -a $work/AP_atlas.tar --reboot"
 [ "$dry_run" -eq 1 ] && exit 0
 
 printf 'Type "boot" to flash it, anything else cancels: '
@@ -32,9 +32,20 @@ read -r answer || {
   echo "atlas: cancelled; nothing flashed" >&2
   exit 1
 }
-odin4 --check-only -a "$work/AP_atlas.tar" || {
-  echo "atlas: odin4 says the archive does not match the phone (or no phone in download mode); nothing flashed" >&2
+# Download mode takes about 10 s to come up after `adb reboot download`.
+wait="${ATLAS_WAIT_SECONDS:-60}"
+for ((i = 0; i < wait; i++)); do
+  grep -q '^/dev/bus/usb/' <<<"$(odin4 -l 2>/dev/null)" && break
+  sleep 1
+done
+grep -q '^/dev/bus/usb/' <<<"$(odin4 -l 2>/dev/null)" || {
+  echo "atlas: no phone in download mode after ${wait}s; nothing flashed" >&2
   exit 1
 }
-odin4 -a "$work/AP_atlas.tar" --reboot
+# One session only: Samsung download mode accepts a single session per entry, so no separate
+# --check-only run. odin4 matches every file in the archive against the phone's PIT before writing.
+odin4 -a "$work/AP_atlas.tar" --reboot || {
+  echo "atlas: odin4 did not flash (see its messages above); restart the phone into download mode before retrying" >&2
+  exit 1
+}
 echo "atlas: flashed; the phone reboots"
