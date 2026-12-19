@@ -45,6 +45,7 @@ jobs:
         with:
           node-version: "22"
       - run: npm i -g bats@1.11.1
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq android-sdk-libsparse-utils e2fsprogs
       - run: |
           git config --global user.name ci
           git config --global user.email ci@example.com
