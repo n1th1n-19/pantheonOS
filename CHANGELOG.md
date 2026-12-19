@@ -6,6 +6,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- Hephaestus: `hephaestus/fetch.sh` downloads UBports' prebuilt Halium 14 image pinned in
+  `hephaestus/halium.lock` and extracts `android-rootfs.img`; it is multilib, so no local Halium
+  build is needed for 32-bit vendors.
 - Mimir: `crates/mimir` with the pinned model catalog and the `mimir` tool (`list`, `check`, `url`,
   `verify`); a model fits when weights, projector, KV cache and runtime buffers fit in MemAvailable.
 - Atlas: `atlas/build.sh` builds a phone's kernel from pinned sources in a container and checks the

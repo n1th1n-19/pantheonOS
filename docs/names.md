@@ -13,7 +13,7 @@ tool", `odin4` and `heimdall`.
 | Boot, shutdown and charging animation | Eos | goddess of dawn |
 | Service supervisor | Odin | all-father, oversees everything |
 | Memory watchdog | Kronos | devours his children |
-| Halium container and vendor services | Hephaestus | the smith who makes the hardware work |
+| Halium container and vendor services (`hephaestus/`) | Hephaestus | the smith who makes the hardware work |
 | Per-phone adaptation | Loki | the shapeshifter |
 | Audio and microphone | Apollo | god of music |
 | Wi-Fi | Iris | messenger across the sky |
