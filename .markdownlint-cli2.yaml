@@ -1,0 +1,14 @@
+config:
+  default: true
+  # Tables and URLs make long lines unavoidable; wrapping is a style choice per file.
+  MD013: false
+  # Same heading text is fine under different parents (e.g. "Usage" per tool).
+  MD024:
+    siblings_only: true
+  # Docs use bold run-in labels as list leads.
+  MD036: false
+ignores:
+  # GitHub prepends the PR title, so the template starts at level 2 on purpose.
+  - ".github/pull_request_template.md"
+  - "target/**"
+  - "node_modules/**"
