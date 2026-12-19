@@ -1,0 +1,36 @@
+name: Device request
+description: Ask for PantheonOS on a phone that is not supported yet.
+labels: [device-request]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Phone model and model number
+      placeholder: Galaxy A13, SM-A135F
+    validations:
+      required: true
+  - type: input
+    id: soc
+    attributes:
+      label: Chip (SoC)
+      placeholder: Exynos 850
+  - type: dropdown
+    id: unlock
+    attributes:
+      label: Can its bootloader be unlocked?
+      options: ["Yes, already unlocked", "Yes, but not done yet", "No", "Not sure"]
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: Device facts
+      description: Output of `adb shell getprop | grep -E "ro.product|ro.vendor.product.cpu.abilist|ro.build.version.release|ro.vndk"` if you can run it.
+      render: text
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I own this phone and can run read-only commands on it
+        - label: I can test builds on it

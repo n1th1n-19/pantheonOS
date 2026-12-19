@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in PantheonOS or its tools does not work as documented.
+labels: [bug]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Phone and build
+      description: Model number and the build shown by `getprop ro.build.display.id` or `hermod status`.
+      placeholder: SM-E135F, E135FXXSEEZE2
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The exact commands or taps, in order.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Command output or `hermod bugreport`. Remove serial numbers and IMEIs first.
+      render: text
