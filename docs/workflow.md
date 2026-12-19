@@ -42,6 +42,6 @@ The same three names become the Osiris update channels once PantheonOS installs 
 ## Releases
 
 1. Update `CHANGELOG.md` on a branch and merge it.
-2. Tag `main`: `git tag -s v0.1.0-rc1 -m "v0.1.0-rc1"` and push the tag.
+2. Tag `main`: `git tag -a v0.1.0-rc1 -m "v0.1.0-rc1"` (or `-s` to sign it) and push the tag.
 3. The `release` workflow builds `isis-<version>.tar.gz` and `SHA256SUMS` and publishes them through
    the matching environment.
