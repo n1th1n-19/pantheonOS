@@ -4,3 +4,5 @@ extend-exclude = ["LICENSE", "*.lock"]
 [default.extend-words]
 # Proper names used in this project
 hermod = "hermod"
+# Qualcomm bootloader partition name
+abl = "abl"

@@ -1,0 +1,17 @@
+# Samsung Galaxy F13 (SM-E135F). Facts read from the phone on 2026-12-19, stock build E135FXXSEEZE2.
+# Keep arrays on one line: Isis reads this file with a small line parser.
+
+codename = "f13"
+vendor = "samsung"
+model = "SM-E135F"
+soc = "exynos850"
+vendor_abi = "armeabi-v7a"
+boot_header_version = 2
+
+[isis]
+# Not copied by default: userdata is 52 GB and encrypted by Android; mmcblk0 is the whole disk.
+skip = ["userdata", "mmcblk0", "fmp_selftest"]
+# IMEI, serial and device keys. Restored only with --allow-identity, and only onto the same phone.
+identity = ["efs", "sec_efs", "cpefs", "keydata", "keyrefuge"]
+# Bootloader chain. Backed up for reference, never written by Isis: a bad write here cannot be recovered.
+bootloader = ["mmcblk0boot0", "mmcblk0boot1", "bota", "ldfw", "tzsw", "tzar", "keystorage", "uh", "uhcfg", "blcmd", "steady", "param", "up_param"]
