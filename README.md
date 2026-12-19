@@ -105,7 +105,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 | Phone | Model | Chip | State |
 |---|---|---|---|
-| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 1 done: Atlas kernel flashed and running under Android |
+| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 2: PantheonOS boots, SSH over USB, Android container running; no display yet |
 
 Want another phone? Read [docs/porting.md](docs/porting.md) and open a device request issue. A phone
 needs an unlockable bootloader, Android 9 or newer, and published kernel source.
