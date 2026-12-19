@@ -2,13 +2,15 @@
 # Stand-in for odin4: records its arguments and the tar contents instead of flashing.
 set -euo pipefail
 : "${FAKE_PHONE:?FAKE_PHONE not set}"
-# FAKE_ODIN_CHECK_FAIL=1 makes --check-only fail, as when the tar does not match the phone's PIT.
-if [[ " $* " == *" --check-only "* ]]; then
-  echo "$*" >>"$FAKE_PHONE/odin4-check.log"
-  [ "${FAKE_ODIN_CHECK_FAIL:-0}" = 1 ] && exit 1
+# odin4 -l lists phones in download mode; FAKE_NO_DOWNLOAD=1 means none is there.
+if [ "${1:-}" = "-l" ]; then
+  echo "-l" >>"$FAKE_PHONE/odin4-list.log"
+  if [ "${FAKE_NO_DOWNLOAD:-0}" = 1 ]; then echo "No devices detected in Download Mode."; else echo "/dev/bus/usb/001/066"; fi
   exit 0
 fi
+# FAKE_ODIN_FAIL=1: the flash is refused (no PIT match, or the handshake fails).
 echo "$*" >>"$FAKE_PHONE/odin4.log"
+[ "${FAKE_ODIN_FAIL:-0}" = 1 ] && exit 1
 while [ $# -gt 0 ]; do
   if [ "$1" = "-a" ]; then tar -tf "$2" >>"$FAKE_PHONE/odin4.log"; fi
   shift

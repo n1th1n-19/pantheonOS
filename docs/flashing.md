@@ -27,8 +27,11 @@ sudo cp udev/60-odin4.rules /etc/udev/rules.d/ && sudo udevadm control --reload-
 
 Without the rule, odin4 reports `LIBUSB_ERROR_ACCESS`.
 
-`odin4 -l` lists phones in download mode. Isis and Atlas always run `odin4 --check-only` first, which
-checks the archive against the phone's partition table without writing, and flash with `--reboot`.
+`odin4 -l` lists phones in download mode. Isis and Atlas wait up to 60 seconds for the phone to
+appear, then flash in a single odin4 session with `--reboot`. odin4 matches every file in the archive
+against the phone's partition table before writing. Do not run `odin4 --check-only` right before a
+flash: Samsung download mode accepts one session per visit, and on the F13 the flash that followed a
+check failed its handshake (nothing was written; restarting into download mode clears it).
 
 ## Download mode on the Galaxy F13
 

@@ -42,13 +42,21 @@ tarball="$work/AP_$part.tar"
 tar -cf "$tarball" -C "$dir" "$img"
 
 note "image $img verified; phone must be in download mode (power off, hold Vol Up + Vol Down, plug USB, press Vol Up)"
-note "command: odin4 -a $tarball --reboot (after odin4 --check-only)"
+note "command: odin4 -a $tarball --reboot"
 [ "$dry_run" -eq 1 ] && exit 0
 
 printf 'Type the partition name (%s) to flash it, anything else cancels: ' "$part"
 read -r answer || die "no answer; nothing flashed"
 [ "$answer" = "$part" ] || die "cancelled; nothing flashed"
 
-odin4 --check-only -a "$tarball" || die "odin4 says the archive does not match the phone (or no phone in download mode); nothing flashed"
-odin4 -a "$tarball" --reboot
+# Download mode takes about 10 s to come up after `adb reboot download`.
+wait="${ISIS_WAIT_SECONDS:-60}"
+for ((i = 0; i < wait; i++)); do
+  grep -q '^/dev/bus/usb/' <<<"$(odin4 -l 2>/dev/null)" && break
+  sleep 1
+done
+grep -q '^/dev/bus/usb/' <<<"$(odin4 -l 2>/dev/null)" || die "no phone in download mode after ${wait}s; nothing flashed"
+# One session only: Samsung download mode accepts a single session per entry; odin4 matches the
+# archive against the phone's PIT before writing.
+odin4 -a "$tarball" --reboot || die "odin4 did not flash (see its messages above); restart the phone into download mode before retrying"
 note "flashed $part"

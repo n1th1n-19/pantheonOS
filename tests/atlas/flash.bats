@@ -33,17 +33,31 @@ teardown() { rm -rf "$TMP"; }
   [ ! -e "$TMP/odin4.log" ]
 }
 
-@test "checks the archive against the phone before flashing, and reboots after" {
+@test "flashes in one odin4 session and reboots (download mode allows one session per entry)" {
   run bash -c "echo boot | '$REPO/atlas/flash.sh' '$TMP/boot.img'"
   [ "$status" -eq 0 ]
-  grep -q -- "--check-only" "$TMP/odin4-check.log"
+  [ "$(wc -l <"$TMP/odin4.log" | tr -d ' ')" -ge 1 ]
+  run grep -c -- "--check-only" "$TMP/odin4.log"
+  [ "$output" = 0 ]
   grep -q -- "--reboot" "$TMP/odin4.log"
 }
 
-@test "stops when the archive does not match the phone" {
-  FAKE_ODIN_CHECK_FAIL=1 run bash -c "echo boot | '$REPO/atlas/flash.sh' '$TMP/boot.img'"
+@test "waits for the phone to reach download mode" {
+  run bash -c "echo boot | '$REPO/atlas/flash.sh' '$TMP/boot.img'"
+  [ "$status" -eq 0 ]
+  [ -e "$TMP/odin4-list.log" ]
+}
+
+@test "gives up without flashing when the phone never reaches download mode" {
+  FAKE_NO_DOWNLOAD=1 ATLAS_WAIT_SECONDS=2 run bash -c "echo boot | '$REPO/atlas/flash.sh' '$TMP/boot.img'"
   [ "$status" -eq 1 ]
+  [[ "$output" == *"download mode"* ]]
   [ ! -e "$TMP/odin4.log" ]
+}
+
+@test "reports a refused flash as an error" {
+  FAKE_ODIN_FAIL=1 run bash -c "echo boot | '$REPO/atlas/flash.sh' '$TMP/boot.img'"
+  [ "$status" -eq 1 ]
 }
 
 @test "refuses a missing image" {

@@ -17,8 +17,16 @@ teardown() { isis_teardown; }
   grep -qx "boot.img" "$FAKE_PHONE/odin4.log"
 }
 
-@test "checks the archive against the phone before flashing" {
-  FAKE_ODIN_CHECK_FAIL=1 run bash -c "echo boot | '$ISIS/restore.sh' '$D' boot"
+@test "flashes in one odin4 session after the phone reaches download mode" {
+  run bash -c "echo boot | '$ISIS/restore.sh' '$D' boot"
+  [ "$status" -eq 0 ]
+  [ -e "$FAKE_PHONE/odin4-list.log" ]
+  run grep -c -- "--check-only" "$FAKE_PHONE/odin4.log"
+  [ "$output" = 0 ]
+}
+
+@test "gives up without flashing when the phone never reaches download mode" {
+  FAKE_NO_DOWNLOAD=1 ISIS_WAIT_SECONDS=2 run bash -c "echo boot | '$ISIS/restore.sh' '$D' boot"
   [ "$status" -eq 1 ]
   [ ! -e "$FAKE_PHONE/odin4.log" ]
 }
