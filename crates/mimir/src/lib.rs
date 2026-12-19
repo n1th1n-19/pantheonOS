@@ -8,9 +8,10 @@ use std::fmt;
 use std::io::Read;
 use std::path::Path;
 
-/// Memory llama.cpp needs besides weights and KV cache (compute buffers, scratch, the server itself).
-/// A conservative fixed figure until Metis measures it per phone.
-pub const RUNTIME_BYTES: u64 = 300 << 20;
+/// Memory llama.cpp needs besides weights and KV cache (compute and output-logits buffers, the
+/// server itself) when a model has no measured `runtime_bytes`. Measured values on the F13 ranged
+/// from 443 to 793 MiB; the output buffer grows with vocabulary size, so the default is the high end.
+pub const DEFAULT_RUNTIME_BYTES: u64 = 800 << 20;
 
 const BUILTIN: &str = include_str!("../catalog.toml");
 
@@ -45,6 +46,8 @@ pub struct Model {
     pub license: String,
     pub kv_f16_bytes_per_token: u64,
     pub default_ctx: u32,
+    /// Measured runtime overhead for this model (see DEFAULT_RUNTIME_BYTES).
+    pub runtime_bytes: Option<u64>,
     pub mmproj: Option<FileRef>,
 }
 
@@ -172,7 +175,8 @@ pub struct Fit {
 /// Whether a model can be loaded with `available` bytes of memory (MemAvailable).
 pub fn check_fit(model: &Model, ctx: u32, cache: Cache, available: u64) -> Fit {
     let mmproj = model.mmproj.as_ref().map_or(0, |p| p.bytes);
-    let need = model.bytes + mmproj + kv_bytes(model, ctx, cache) + RUNTIME_BYTES;
+    let runtime = model.runtime_bytes.unwrap_or(DEFAULT_RUNTIME_BYTES);
+    let need = model.bytes + mmproj + kv_bytes(model, ctx, cache) + runtime;
     Fit {
         need,
         available,
