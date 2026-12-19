@@ -7,7 +7,7 @@ are met on a real phone, not when the code is written.
 |---|---|---|---|
 | 0 | Repository, CI, docs, Isis backup tool | CI green on `main`; Isis tests pass; docs published | none |
 | 0b | Run the real backup; record facts read-only (stock `boot.img` header, PIT, `/proc/cmdline`, battery controls) | `isis/verify.sh` passes on the backup; [devices/f13.md](devices/f13.md) updated | none |
-| 1 | Atlas kernel under stock Android | Android still boots; `asimddp` listed in `/proc/cpuinfo`; Halium config check clean; restore of the stock `boot.img` rehearsed with `odin4` | `boot`, `vbmeta` (asks first) |
+| 1 | Atlas kernel under stock Android | Android still boots and `uname -r` shows `-atlas`; Halium config check clean; restore of the stock `boot.img` rehearsed with `odin4` | `boot`, `vbmeta` (asks first) |
 | 1b | Build the armhf Halium system image on a PC | image builds; checksums recorded | none |
 | 2 | Debian with the Halium container | SSH over USB with hermod; container running; `test_hwcomposer` draws; Eos shows | `userdata` (asks first; Android kept until phase 3 passes) |
 | 3 | Hardware: display, touch, charging, Wi-Fi, audio, microphone, Bluetooth, camera last | one test script per part passes on the phone; idle memory measured | none |

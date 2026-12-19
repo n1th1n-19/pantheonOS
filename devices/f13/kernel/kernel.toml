@@ -1,0 +1,9 @@
+# Atlas kernel build for the Galaxy F13. Keep arrays on one line.
+source = "https://github.com/physwizz/E135-U-s5"
+commit = "0c886fff8404638732b221c54b2af1c42d71e607"
+defconfig = "exynos850-m13dd_defconfig"
+arch = "arm64"
+make_env = ["PLATFORM_VERSION=14", "ANDROID_MAJOR_VERSION=u"]
+# From common_fragments (sources.lock), applied in order, then this folder's pantheon.config.
+common_fragments = ["halium.config", "droidian.config"]
+image = "arch/arm64/boot/Image"

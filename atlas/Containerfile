@@ -1,0 +1,8 @@
+# Build environment for Samsung 4.19 kernels: their host tools need OpenSSL 1.1 and an older GCC.
+FROM docker.io/library/ubuntu:20.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      bc bison flex make gcc g++ libc6-dev libssl-dev libelf-dev python3 python-is-python3 \
+      cpio kmod rsync xz-utils lz4 git ca-certificates file && \
+    rm -rf /var/lib/apt/lists/*
+WORKDIR /src

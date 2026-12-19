@@ -8,7 +8,7 @@ plan.
 
 | Item | Value |
 |---|---|
-| Link | USB network gadget (NCM through configfs); Wi-Fi when the user enables it |
+| Link | USB network gadget through configfs: NCM where the kernel builds it, RNDIS otherwise (the F13 uses RNDIS); Wi-Fi when the user enables it |
 | Phone address on USB | `172.16.42.1` |
 | Transport | SSH, key authentication only |
 | Discovery | USB link first, then mDNS service `_pantheon._tcp` on the home network |

@@ -20,8 +20,11 @@ until Metis measures them on the phone.
 
 ## Expected speed on the F13
 
-About 3 to 6 tokens per second for 1 to 2B models, and 1 to 2 for 3B models, once the Atlas kernel
-exposes the CPU's dot-product instructions. That is why the default chat model is the 1 to 2B one,
+Measured under Android in the Friday project: LFM2.5 1.2B generated about 5 tokens per second with
+the CPU otherwise idle, and 2.3 to 3.8 while text to speech ran at the same time. Expect roughly half
+that for 3B models. The F13's Cortex-A55 cores (revision r0p1) have no dot-product instructions (an
+`SDOT` test exits with "Illegal instruction"), so llama.cpp's fastest ARM kernels do not apply and
+builds for this phone use `armv8.2-a+fp16`. That is why the default chat model is the 1 to 2B one,
 and 3B models are for answers where waiting is fine.
 
 ## How the wake phrase works

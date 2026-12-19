@@ -4,6 +4,32 @@ PantheonOS flashes Samsung phones with [`odin4`](https://github.com/Llucs/odin4)
 (Apache-2.0) tool that speaks Samsung's download-mode protocol. `heimdall` is a fallback; many
 users report "Protocol initialisation failed" with it on recent Samsung phones.
 
+## Getting odin4
+
+Build it from source (tag `v7.3.1` was used for PantheonOS). Without Qt, only the command-line tool:
+
+```sh
+git clone --depth 1 -b v7.3.1 https://github.com/Llucs/odin4 && cd odin4
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DODIN4_BUILD_GUI=OFF
+cmake --build build && cp build/odin4 ~/.local/bin/
+```
+
+It needs `cmake`, `ninja`, `g++`, `libusb-1.0` development files and Crypto++. If your
+distribution lacks them, build inside an `ubuntu:24.04` container with
+`apt-get install cmake ninja-build g++ pkg-config libusb-1.0-0-dev libcrypto++-dev`; the binary only
+needs `libusb-1.0` at run time.
+
+To use it without root, install its udev rule once (needs sudo), then unplug and replug the phone:
+
+```sh
+sudo cp udev/60-odin4.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules
+```
+
+Without the rule, odin4 reports `LIBUSB_ERROR_ACCESS`.
+
+`odin4 -l` lists phones in download mode. Isis and Atlas always run `odin4 --check-only` first, which
+checks the archive against the phone's partition table without writing, and flash with `--reboot`.
+
 ## Download mode on the Galaxy F13
 
 1. Power the phone off.
@@ -28,8 +54,7 @@ From a running phone with adb: `adb reboot download`.
 ## Images and AP files
 
 `odin4` takes tar files. Isis builds one with a single `<partition>.img` inside and passes it with
-`-a`. Check the device and flags your `odin4` build expects with `odin4 --help` and `odin4 -l` before
-the first flash.
+`-a`. Run `odin4 -l` to confirm the phone is seen before the first flash.
 
 ## If the phone will not boot after a flash
 

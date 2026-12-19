@@ -17,6 +17,12 @@ teardown() { isis_teardown; }
   grep -qx "boot.img" "$FAKE_PHONE/odin4.log"
 }
 
+@test "checks the archive against the phone before flashing" {
+  FAKE_ODIN_CHECK_FAIL=1 run bash -c "echo boot | '$ISIS/restore.sh' '$D' boot"
+  [ "$status" -eq 1 ]
+  [ ! -e "$FAKE_PHONE/odin4.log" ]
+}
+
 @test "prints the exact odin4 command before asking" {
   run bash -c "echo no | '$ISIS/restore.sh' '$D' boot"
   [[ "$output" == *"odin4 -a"* ]]

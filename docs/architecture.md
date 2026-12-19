@@ -8,7 +8,7 @@ the hardware. Models get the memory Android used to take.
 ```text
 Samsung bootloader (never modified)
 └─ boot.img
-   ├─ Atlas kernel: the phone's 4.19 kernel + Halium config + dotprod exposed
+   ├─ Atlas kernel: the phone's 4.19 kernel + Halium config
    └─ initramfs: Eos boot animation, Anubis unlock
       └─ Debian 13, arm64 with armhf multiarch, on the userdata partition
          ├─ Hephaestus: Halium container (Android 13/14 system image, stock /vendor)

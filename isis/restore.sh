@@ -42,12 +42,13 @@ tarball="$work/AP_$part.tar"
 tar -cf "$tarball" -C "$dir" "$img"
 
 note "image $img verified; phone must be in download mode (power off, hold Vol Up + Vol Down, plug USB, press Vol Up)"
-note "command: odin4 -a $tarball"
+note "command: odin4 -a $tarball --reboot (after odin4 --check-only)"
 [ "$dry_run" -eq 1 ] && exit 0
 
 printf 'Type the partition name (%s) to flash it, anything else cancels: ' "$part"
 read -r answer || die "no answer; nothing flashed"
 [ "$answer" = "$part" ] || die "cancelled; nothing flashed"
 
-odin4 -a "$tarball"
+odin4 --check-only -a "$tarball" || die "odin4 says the archive does not match the phone (or no phone in download mode); nothing flashed"
+odin4 -a "$tarball" --reboot
 note "flashed $part"

@@ -4,6 +4,16 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+### Added
+
+- Atlas: `atlas/build.sh` builds a phone's kernel from pinned sources in a container and checks the
+  Halium config; `atlas/pack-boot.sh` swaps the kernel inside a stock `boot.img`. Galaxy F13 kernel
+  config in `devices/f13/kernel/`.
+
+### Changed
+
+- The Galaxy F13 has no dot-product instructions (Cortex-A55 r0p1); docs and speed estimates now say so.
+
 ## [0.0.1-rc1] - 2026-12-19
 
 ### Added
