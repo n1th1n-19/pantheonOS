@@ -22,3 +22,6 @@ out/
 .idea/
 *.swp
 .DS_Store
+
+# Tool logs (odin4 writes odin4.log to the current folder)
+*.log
