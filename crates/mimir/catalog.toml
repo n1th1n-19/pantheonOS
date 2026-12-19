@@ -2,6 +2,9 @@
 # Every file is pinned to a repository commit and a SHA-256 (the Hugging Face LFS object id).
 # kv_f16_bytes_per_token = 2 (K and V) x attention layers x KV heads x head dim x 2 bytes, from the
 # model's config.json; hybrid models only count their full-attention layers.
+# runtime_bytes = llama-server VmRSS after loading on the Galaxy F13 (build 79513e8, context 2048,
+# f16 KV cache, 8 threads, measured 2026-12-19) minus the file size and the f16 KV cache at 2048.
+# Models without it use Mimir's DEFAULT_RUNTIME_BYTES.
 
 [[model]]
 id = "qwen3.5-2b"
@@ -15,6 +18,7 @@ sha256 = "cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1"
 license = "apache-2.0"
 kv_f16_bytes_per_token = 12288
 default_ctx = 4096
+runtime_bytes = 831389440
 
 [[model]]
 id = "qwen3.5-0.8b"
@@ -28,6 +32,7 @@ sha256 = "57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf"
 license = "apache-2.0"
 kv_f16_bytes_per_token = 12288
 default_ctx = 4096
+runtime_bytes = 680841312
 
 [[model]]
 id = "lfm2.5-1.2b"
@@ -41,6 +46,7 @@ sha256 = "2ea801949d760cdf1a2cc04a54262c22c3c0c54f0769d57760c9adeb0e59233f"
 license = "lfm1.0"
 kv_f16_bytes_per_token = 12288
 default_ctx = 4096
+runtime_bytes = 609070272
 
 [[model]]
 id = "granite-4.2-3b"
@@ -54,6 +60,7 @@ sha256 = "d34a4a7c0b230d3f544eca502beb7e04efc3a0ebd59e2f2df50058f23cc20711"
 license = "apache-2.0"
 kv_f16_bytes_per_token = 81920
 default_ctx = 4096
+runtime_bytes = 464742880
 
 [[model]]
 id = "smolvlm2-500m"

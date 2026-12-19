@@ -84,9 +84,30 @@ fn fit_counts_weights_projector_cache_and_runtime() {
     let mmproj = v.mmproj.as_ref().unwrap().bytes;
     assert_eq!(
         f.need,
-        v.bytes + mmproj + kv_bytes(v, 4096, Cache::Q8_0) + mimir::RUNTIME_BYTES
+        v.bytes + mmproj + kv_bytes(v, 4096, Cache::Q8_0) + mimir::DEFAULT_RUNTIME_BYTES
     );
     assert!(f.fits);
+}
+
+#[test]
+fn measured_runtime_overhead_replaces_the_default() {
+    let c = Catalog::builtin();
+    let q = c.get("qwen3.5-2b").unwrap();
+    // Measured on the F13: llama-server VmRSS after load, minus weights and the f16 KV cache at 2048.
+    assert_eq!(q.runtime_bytes, Some(831_389_440));
+    let f = check_fit(q, 2048, Cache::F16, 4 << 30);
+    assert_eq!(
+        f.need,
+        q.bytes + kv_bytes(q, 2048, Cache::F16) + 831_389_440
+    );
+}
+
+#[test]
+fn need_matches_what_the_phone_used() {
+    // VmRSS of llama-server with Granite 4.2 3B at context 2048 on the F13: 2,761,633,792 bytes.
+    let c = Catalog::builtin();
+    let g = c.get("granite-4.2-3b").unwrap();
+    assert_eq!(check_fit(g, 2048, Cache::F16, 4 << 30).need, 2_761_633_792);
 }
 
 #[test]

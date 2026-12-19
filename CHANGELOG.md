@@ -15,6 +15,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 ### Changed
 
 - The Galaxy F13 has no dot-product instructions (Cortex-A55 r0p1); docs and speed estimates now say so.
+- Mimir uses each model's runtime memory measured on the F13 (443 to 793 MiB) instead of a fixed
+  300 MiB; docs list measured speeds (Qwen3.5 0.8B and LFM2.5 1.2B about 11 tokens/s, Qwen3.5 2B 5.3,
+  Granite 4.2 3B 4.0).
 
 ## [0.0.1-rc1] - 2026-12-19
 
