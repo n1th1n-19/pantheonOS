@@ -8,6 +8,9 @@ PantheonOS is set up so anyone can customise it with Claude Code on a laptop.
 - `.claude/skills/pantheon-backup`: walks a user through backing up any phone with Isis.
 - `.claude/skills/pantheon-port`: starts a new phone's `devices/<codename>/` folder using read-only
   commands only.
+- `.claude/hooks/block-dangerous-git.sh` (from the git-guardrails skill, narrowed): blocks force
+  pushes, pushes to `main`, `reset --hard`, `clean -f`, `branch -D` and `checkout .`/`restore .`.
+  Feature-branch pushes and tags work. Tests: `tests/hooks/guardrails.bats`.
 - Device files and docs that say what each phone needs, so the agent never has to guess.
 
 ## Recommended skills

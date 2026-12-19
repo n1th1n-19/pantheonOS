@@ -32,6 +32,8 @@ PantheonOS is a Debian + Halium Linux system that turns old phones into local AI
 - Work on a branch: `feat/*`, `fix/*`, `docs/*`, `ci/*`. Open a PR into `main`; CI must pass.
 - Conventional Commit subjects (`feat(isis): verify hashes on the phone`).
 - Sign off every commit (`git commit -s`, DCO).
+- `.claude/hooks/block-dangerous-git.sh` blocks force pushes, pushes to `main`, `reset --hard`,
+  `clean -f`, `branch -D` and `checkout .`/`restore .`. Ask the user to run those themselves.
 - No AI attribution in commits or PRs: no `Co-Authored-By` for an AI, no "Generated with" lines. CI
   rejects them.
 
