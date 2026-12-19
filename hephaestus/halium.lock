@@ -1,0 +1,4 @@
+# Prebuilt Halium system images, pinned by CI build and SHA-256: name|url|sha256|bytes
+# halium-14 arm64 is multilib: /system/lib carries the 32-bit libraries a 32-bit vendor needs
+# (checked: 414 .so files, ro.system.product.cpu.abilist32=armeabi-v7a, SDK 34).
+halium-14-arm64|https://ci.ubports.com/job/UBportsCommunityPortsJenkinsCI/job/ubports%252Fporting%252Fcommunity-ports%252Fjenkins-ci%252Fgeneric_arm64/job/halium-14.0/634/artifact/halium_halium_arm64.tar.xz|24202765470a51149dc0f2a74dc59a1ce95b16406268d7ab30db4aaeeddfc83f|144313160
