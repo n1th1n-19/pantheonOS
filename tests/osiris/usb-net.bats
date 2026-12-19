@@ -27,6 +27,14 @@ teardown() { rm -rf "$T"; }
   [[ "$output" == *"172.16.42.1"* ]]
 }
 
+@test "prefers android_usb when both exist (Samsung's configfs gadget passes no data)" {
+  mkdir -p "$T/sys/class/android_usb/android0"
+  run "$SCRIPT" start
+  [ "$status" -eq 0 ]
+  [ "$(cat "$T/sys/class/android_usb/android0/functions")" = "rndis" ]
+  [ ! -d "$T/config/usb_gadget/pantheon" ]
+}
+
 @test "falls back to android_usb when there is no configfs gadget directory" {
   rm -rf "$T/config/usb_gadget"
   mkdir -p "$T/sys/class/android_usb/android0"
