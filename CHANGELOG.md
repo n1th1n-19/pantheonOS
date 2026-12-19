@@ -6,6 +6,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- Mimir: `crates/mimir` with the pinned model catalog and the `mimir` tool (`list`, `check`, `url`,
+  `verify`); a model fits when weights, projector, KV cache and runtime buffers fit in MemAvailable.
 - Atlas: `atlas/build.sh` builds a phone's kernel from pinned sources in a container and checks the
   Halium config; `atlas/pack-boot.sh` swaps the kernel inside a stock `boot.img`. Galaxy F13 kernel
   config in `devices/f13/kernel/`.
