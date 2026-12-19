@@ -49,5 +49,5 @@ allows; projects marked "ideas only" are not copied.
 - Splitting a model across phones adds memory, not speed. Indra splits only when a model does not fit
   on one phone, and prefers USB links.
 - Phones without dot-product instructions are much slower with llama.cpp. Metis picks the build per
-  CPU, and Atlas exposes the instructions on the F13.
+  CPU. The F13 is one of them: its Cortex-A55 r0p1 cores lack the instructions in hardware.
 - Old batteries swell when kept at full charge, so Thor's charge limit is on by default.

@@ -27,7 +27,7 @@
 | System API (Apis) | OpenRPC spec, generated SDKs and docs | spec first |
 | Interface | Slint: Ra as a Wayland client with the software renderer; Eos on the `linuxfb` backend in the initramfs | GPU rendering only if profiling needs it |
 | Generative UI | A2UI v0.9 with our `a2ui-slint` crate | catalog schema doubles as a llama.cpp grammar |
-| Language models (Athena) | llama.cpp `llama-server` in router mode, built for `armv8.2-a+dotprod+fp16` with KleidiAI, plus a plain `armv8-a` build | Q4_0 weights, `q8_0` KV cache, memory-mapped files |
+| Language models (Athena) | llama.cpp `llama-server` in router mode, one build per CPU class picked by Metis: `armv8.2-a+fp16` (F13, no dot product), `armv8.2-a+dotprod+fp16` with KleidiAI, plain `armv8-a` | Q4_0 weights, `q8_0` KV cache, memory-mapped files |
 | Speech (Thoth) | sherpa-onnx: keyword spotting, voice activity, SenseVoice or Moonshine, Piper or Kitten, speaker embeddings | one runtime |
 | Vision and text in images (Horus) | llama.cpp multimodal (SmolVLM2), PaddleOCR through onnxruntime | frames through GStreamer |
 | Notes memory (Mnemosyne) | SQLite with sqlite-vec | encrypted with the user's data |

@@ -33,7 +33,9 @@ Never run a command that writes to the phone in this skill.
 - Android 9 or newer with a vendor partition: Halium can work.
 - `no-lib64`: vendor is 32-bit only; hardware bridges must be armhf (like the F13).
 - Missing kernel options: a custom kernel build is needed (normal for every port).
-- `asimddp` missing from `/proc/cpuinfo` on an ARMv8.2 chip: Atlas should expose it.
+- `asimddp` missing from `/proc/cpuinfo` (read it from a 64-bit process; a 32-bit shell shows
+  different names): llama.cpp's dot-product kernels will not run. Check the CPU revision (MIDR) before
+  assuming the kernel hides it; on the F13 the hardware lacks it.
 - Under 2 GB of memory: only very small models will run.
 
 ## 3. Create the device folder

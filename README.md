@@ -105,7 +105,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 | Phone | Model | Chip | State |
 |---|---|---|---|
-| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 0: backup tool works; kernel not started |
+| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Backup done; Atlas kernel builds and packs; not yet flashed |
 
 Want another phone? Read [docs/porting.md](docs/porting.md) and open a device request issue. A phone
 needs an unlockable bootloader, Android 9 or newer, and published kernel source.
@@ -202,7 +202,7 @@ Recommended extra skills are listed in [docs/agents.md](docs/agents.md).
 |---|---|
 | How the system fits together | [architecture](docs/architecture.md), [tech stack](docs/tech-stack.md), [memory budget](docs/ram-budget.md) |
 | Plan and progress | [roadmap](docs/roadmap.md), [features](docs/features.md), [changelog](CHANGELOG.md) |
-| Using it | [phase 0 backup](docs/phase-0-backup.md), [flashing](docs/flashing.md), [install](docs/install.md), [questions](docs/faq.md) |
+| Using it | [phase 0 backup](docs/phase-0-backup.md), [kernel builds](docs/atlas.md), [flashing](docs/flashing.md), [install](docs/install.md), [questions](docs/faq.md) |
 | The assistant | [Zeus](docs/zeus.md), [models](docs/models.md), [setup flow](docs/onboarding.md), [generative UI](docs/generative-ui.md) |
 | For developers | [system API](docs/apis.md), [hermod protocol](docs/hermod-protocol.md), [porting](docs/porting.md), [dev setup](docs/dev-setup.md), [workflow](docs/workflow.md) |
 | Security and licenses | [threat model](docs/threat-model.md), [security policy](SECURITY.md), [licensing](docs/licensing.md) |

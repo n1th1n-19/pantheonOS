@@ -1,0 +1,5 @@
+# Sources Atlas fetches, pinned by commit: name|url|commit
+common_fragments|https://github.com/droidian-devices/common_fragments|ffe6901f570be9950f086a954beee6f3168cab92
+mer-kernel-check|https://github.com/mer-hybris/mer-kernel-check|e6b57641e65b8cd88b9daa92e668a2f389a32a4d
+mkbootimg|https://android.googlesource.com/platform/system/tools/mkbootimg|d2bb0af5ba6d3198a3e99529c97eda1be0b5a093
+avb|https://android.googlesource.com/platform/external/avb|0008bdd99e5fb385dfdc1d94c84e065eed271fc9
