@@ -1,0 +1,4 @@
+# Inputs osiris/rootfs.sh uses, pinned: name|location|sha256 or digest
+droidian-bootstrap-key|https://raw.githubusercontent.com/droidian-releng/rootfs-templates/d2212f43e8de78e3b759d94ee427e24268655aee/apt/etc/apt/trusted.gpg.d/droidian-bootstrap.gpg|c0418758312bcb06b53476c339911408a47c92a797b5c8dd7b22e2a170dba3a7
+debos-image|docker.io/godebos/debos@sha256:3093b6c120fed1db2881ebffd3355ae4240cf4d7c6d387ba44553c9cc0621784|v1.1.8
+halium-initramfs|http://releases.droidian.org/snapshots/current/pool/16/6a/linux-initramfs-halium-generic_2025.04.11.0+git20250411210410.e515727.next.production_arm64.deb|bcabeda8d27c28c8694e3e174533af46205e9f68dda4b5ae3bba8fb78b7a8594

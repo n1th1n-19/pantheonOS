@@ -1,0 +1,59 @@
+{{- /* PantheonOS root filesystem: Debian from the Droidian archive with the Halium adaptation. */ -}}
+{{- $architecture := or .architecture "armhf" -}}
+{{- $apilevel := or .apilevel "33" -}}
+{{- $hostname := or .hostname "pantheon" -}}
+{{- $imagesize := or .imagesize "6G" -}}
+
+architecture: {{ $architecture }}
+actions:
+  - action: debootstrap
+    description: Debian base from the Droidian archive (packages verified with its signing key)
+    suite: rolling
+    components:
+      - main
+    mirror: http://releases.droidian.org/snapshots/current
+    keyring-file: droidian-bootstrap.gpg
+    variant: minbase
+
+  - action: apt
+    description: Droidian archive configuration
+    update: true
+    packages:
+      - ca-certificates
+      - droidian-apt-config
+      - droidian-archive-keyring
+
+  - action: apt
+    description: Halium adaptation for API {{ $apilevel }} and the base system
+    update: true
+    packages:
+      - adaptation-hybris-api{{ $apilevel }}
+      - systemd-sysv
+      - openssh-server
+      - sudo
+      - iproute2
+      - dnsmasq-base
+      - network-manager
+      - less
+
+  - action: overlay
+    description: PantheonOS files (USB network link, SSH policy)
+    source: overlay
+
+  - action: overlay
+    description: the owner's SSH public key, picked up by setup.sh (not /tmp, which debos hides with a tmpfs)
+    source: key
+    destination: /root/pantheon-key
+
+  - action: run
+    description: hostname, user, services
+    chroot: true
+    script: setup.sh {{ $hostname }}
+
+  - action: run
+    description: ext4 image without features the 4.19 kernel cannot mount
+    # inside the build machine (not postprocess), where debos sets ROOTDIR
+    chroot: false
+    command: >-
+      mke2fs -q -F -t ext4 -L pantheon-root -O ^orphan_file,^metadata_csum_seed
+      -d "${ROOTDIR}" "${ARTIFACTDIR}/rootfs.img" {{ $imagesize }}

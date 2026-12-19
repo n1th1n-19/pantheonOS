@@ -1,0 +1,13 @@
+[Unit]
+Description=PantheonOS USB network link (phone at 172.16.42.1)
+After=local-fs.target
+Before=ssh.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/pantheon/usb-net.sh start
+ExecStop=/usr/lib/pantheon/usb-net.sh stop
+
+[Install]
+WantedBy=multi-user.target
