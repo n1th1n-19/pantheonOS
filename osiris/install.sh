@@ -37,7 +37,9 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cp --reflink=auto "$boot" "$work/boot.img"
 cp --reflink=auto "$userdata" "$work/userdata.img"
-tar -cf "$work/AP_pantheon.tar" -C "$work" boot.img userdata.img
+# odin4 checks and writes entries in archive order: userdata.img first, so if the phone rejects its
+# name nothing has been written yet (boot.img is already known to match the F13).
+tar -cf "$work/AP_pantheon.tar" -C "$work" userdata.img boot.img
 
 cat <<EOF
 osiris: this erases Android and everything on the phone's userdata partition, then installs PantheonOS.
