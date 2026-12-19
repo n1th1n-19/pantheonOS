@@ -2,17 +2,22 @@
 # Osiris: builds PantheonOS's root filesystem (rootfs.img) with debos inside its official container,
 # which runs the build in a small KVM machine (no root or ARM emulation needed on the host).
 #
-# Usage: rootfs.sh --ssh-key PUBLIC_KEY [--out DIR] [--dry-run]
+# Usage: rootfs.sh --ssh-key PUBLIC_KEY [--device CODENAME] [--out DIR] [--dry-run]
 #   --ssh-key  the owner's SSH public key, the only way to log in at first
+#   --device   add devices/CODENAME/rootfs (overlay/ and setup.sh) for that phone
 #   --out      where rootfs.img goes (default ~/.cache/pantheon/osiris)
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-key="" out="$HOME/.cache/pantheon/osiris" dry_run=0
+key="" device="" out="$HOME/.cache/pantheon/osiris" dry_run=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --ssh-key)
       key="${2:?--ssh-key needs a file}"
+      shift
+      ;;
+    --device)
+      device="${2:?--device needs a codename}"
       shift
       ;;
     --out)
@@ -21,7 +26,7 @@ while [ $# -gt 0 ]; do
       ;;
     --dry-run) dry_run=1 ;;
     *)
-      sed -n '5,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+      sed -n '5,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
       exit 2
       ;;
   esac
@@ -40,6 +45,15 @@ grep -qE '^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@opens
   exit 1
 }
 
+device_dir=""
+if [ -n "$device" ]; then
+  device_dir="$(cd "$here/.." && pwd)/devices/$device/rootfs"
+  [ -d "$device_dir" ] || {
+    echo "osiris: no rootfs files for $device (expected $device_dir)" >&2
+    exit 1
+  }
+fi
+
 lock="$here/sources.lock"
 IFS='|' read -r _ key_url key_sha <<<"$(grep '^droidian-bootstrap-key|' "$lock")"
 IFS='|' read -r _ image _ <<<"$(grep '^debos-image|' "$lock")"
@@ -54,10 +68,18 @@ trap 'rm -rf "$work"' EXIT
 recipe="$work/recipe"
 
 echo "osiris: recipe $here/rootfs/pantheon.yaml, debos $image"
+[ -z "$device_dir" ] || echo "osiris: phone files $device_dir"
 if [ "$dry_run" -eq 0 ]; then
   cp -R "$here/rootfs" "$recipe"
   mkdir -p "$recipe/key" "$out"
   cp "$key" "$recipe/key/authorized_keys"
+  # debos needs both paths even without --device: an empty overlay and a setup step that does nothing
+  mkdir -p "$recipe/device/overlay"
+  printf '#!/bin/sh\n' >"$recipe/device/setup.sh"
+  if [ -n "$device_dir" ]; then
+    [ ! -d "$device_dir/overlay" ] || cp -R "$device_dir/overlay/." "$recipe/device/overlay/"
+    [ ! -f "$device_dir/setup.sh" ] || cp "$device_dir/setup.sh" "$recipe/device/setup.sh"
+  fi
   curl -sSfL -o "$recipe/droidian-bootstrap.gpg" "$key_url"
   echo "$key_sha  $recipe/droidian-bootstrap.gpg" | sha256sum -c --quiet - || {
     echo "osiris: the Droidian bootstrap key does not match its pinned hash" >&2

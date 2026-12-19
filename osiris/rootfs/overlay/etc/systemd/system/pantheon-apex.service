@@ -1,0 +1,13 @@
+[Unit]
+Description=PantheonOS: mount Android APEX payloads for libhybris
+After=android-mount.service
+Before=lxc@android.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/pantheon/apex-mount.sh
+
+[Install]
+WantedBy=multi-user.target
+RequiredBy=lxc@android.service
