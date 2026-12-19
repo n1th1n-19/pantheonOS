@@ -37,6 +37,24 @@ differ. The folder gets:
 - `SHA256SUMS`, the hashes
 - `manifest.json`: phone model, serial, build, bootloader version, device file, sizes
 
+### How the copy survives a flaky USB link
+
+Old phones and cables drop the USB connection during long transfers. On the Galaxy F13 some byte
+patterns reset the link every time. Isis therefore copies each partition in 16 MiB chunks, hashes
+each chunk on the phone and on the computer, and retries a failed chunk up to five times after the
+phone reconnects. Odd attempts send the chunk gzip-compressed and even attempts base64-encoded, which
+also gets already-compressed data through. A full F13 backup with `--with-data` (9.8 GB) took 26
+minutes and recovered from 13 drops.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ISIS_CHUNK_MB` | 16 | chunk size in MiB |
+| `ISIS_RETRIES` | 5 | attempts per chunk |
+| `ISIS_RETRY_DELAY` | 3 | seconds to wait before retrying |
+
+`--with-data` builds the tar in `/data/local/tmp` on the phone first, copies it the same way, then
+deletes it, so the phone needs free space for one copy of `/data/debian` and `/data/adb`.
+
 The folder is created with mode `700`. It contains your IMEI and device keys: keep it on your own
 disks, never upload it, never commit it. The repository's `.gitignore` and CI block image files.
 
