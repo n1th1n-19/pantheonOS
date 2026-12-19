@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Stand-in for odin4: records its arguments and the tar contents instead of flashing.
+set -euo pipefail
+: "${FAKE_PHONE:?FAKE_PHONE not set}"
+echo "$*" >>"$FAKE_PHONE/odin4.log"
+while [ $# -gt 0 ]; do
+  if [ "$1" = "-a" ]; then tar -tf "$2" >>"$FAKE_PHONE/odin4.log"; fi
+  shift
+done

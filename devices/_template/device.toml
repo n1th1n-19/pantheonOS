@@ -1,0 +1,18 @@
+# Copy this folder to devices/<codename>/ and fill it in with facts read from your phone.
+# Every value must come from the phone or its published sources, never from a guess.
+# Keep arrays on one line: Isis reads this file with a small line parser.
+
+codename = ""            # short name used in paths, e.g. "f13"
+vendor = ""              # "samsung", "xiaomi", ...
+model = ""               # value of `getprop ro.product.model`, e.g. "SM-E135F"
+soc = ""                 # e.g. "exynos850"
+vendor_abi = ""          # value of `getprop ro.vendor.product.cpu.abilist`, first entry
+boot_header_version = 0  # from `unpack_bootimg` on the stock boot.img
+
+[isis]
+# Partitions not copied by default. Leave userdata and any whole-disk alias out.
+skip = ["userdata", "mmcblk0", "sda", "sdb", "sdc"]
+# IMEI, serial and key partitions: restored only with --allow-identity.
+identity = ["efs", "sec_efs", "cpefs", "persist", "modemst1", "modemst2", "fsg", "nvdata", "nvram", "protect1", "protect2"]
+# Bootloader partitions: never written by Isis.
+bootloader = ["sboot", "bota", "bota0", "bota1", "bota2", "ldfw", "tzsw", "keystorage", "uh", "abl", "xbl", "xbl_config", "lk", "preloader", "tee", "mmcblk0boot0", "mmcblk0boot1"]

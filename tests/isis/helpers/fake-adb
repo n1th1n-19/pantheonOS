@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Stand-in for adb that answers the commands Isis sends, from a fixture folder ($FAKE_PHONE):
+#   partitions/<name>   partition contents
+#   props/<prop>        getprop values
+#   serial              serial number
+#   data/               files under /data for --with-data
+# FAKE_CORRUPT=<name> makes reads of that partition differ from the phone-side hash.
+# Every call is appended to $FAKE_PHONE/adb.log.
+set -euo pipefail
+
+: "${FAKE_PHONE:?FAKE_PHONE not set}"
+echo "$*" >>"$FAKE_PHONE/adb.log"
+
+case "$1" in
+  get-serialno)
+    cat "$FAKE_PHONE/serial"
+    exit 0
+    ;;
+  get-state)
+    echo device
+    exit 0
+    ;;
+  exec-out) shift ;;
+  *)
+    echo "fake-adb: unsupported command: $*" >&2
+    exit 2
+    ;;
+esac
+
+cmd="$*"
+case "$cmd" in
+  "getprop "*)
+    prop="${cmd#getprop }"
+    cat "$FAKE_PHONE/props/$prop" 2>/dev/null || echo ""
+    ;;
+  *"cd /dev/block/by-name"*)
+    for f in "$FAKE_PHONE"/partitions/*; do
+      n="${f##*/}"
+      bytes=$(wc -c <"$f")
+      echo "$n $(((bytes + 511) / 512))"
+    done
+    ;;
+  *"sha256sum /dev/block/by-name/"*)
+    n="${cmd##*/dev/block/by-name/}"
+    n="${n%%[\' ]*}"
+    h=$(sha256sum <"$FAKE_PHONE/partitions/$n" | cut -d' ' -f1)
+    echo "$h  /dev/block/by-name/$n"
+    ;;
+  *"dd if=/dev/block/by-name/"*)
+    n="${cmd##*dd if=/dev/block/by-name/}"
+    n="${n%%[\' ]*}"
+    cat "$FAKE_PHONE/partitions/$n"
+    if [ "${FAKE_CORRUPT:-}" = "$n" ]; then printf 'X'; fi
+    ;;
+  *"tar -cf - -C /data"*)
+    tar -cf - -C "$FAKE_PHONE/data" .
+    ;;
+  *)
+    echo "fake-adb: unsupported exec-out: $cmd" >&2
+    exit 2
+    ;;
+esac
