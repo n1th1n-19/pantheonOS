@@ -1,0 +1,39 @@
+# Flashing Samsung phones from Linux
+
+PantheonOS flashes Samsung phones with [`odin4`](https://github.com/Llucs/odin4), an open-source
+(Apache-2.0) tool that speaks Samsung's download-mode protocol. `heimdall` is a fallback; many
+users report "Protocol initialisation failed" with it on recent Samsung phones.
+
+## Download mode on the Galaxy F13
+
+1. Power the phone off.
+2. Hold Volume Up and Volume Down together.
+3. Plug in the USB cable while holding them.
+4. Press Volume Up on the warning screen.
+
+From a running phone with adb: `adb reboot download`.
+
+## What PantheonOS writes, and what it never writes
+
+| Partition | Written by | When |
+|---|---|---|
+| `boot` | Atlas, Isis restore | phase 1 onward, after asking |
+| `vbmeta` | Atlas | phase 1, once, with verification disabled, after asking |
+| `userdata` | Osiris | phase 2 onward, after asking |
+| `recovery` | Persephone | phase 6, after asking |
+| `up_param` (boot logo) | Eos logo gate | optional, last, with a verified backup |
+| Bootloader chain (`bota`, `ldfw`, `tzsw`, `tzar`, `keystorage`, `uh`, `uhcfg`, `blcmd`, `steady`, `param`, `mmcblk0boot*`) | nobody | never |
+| Identity (`efs`, `sec_efs`, `cpefs`, `keydata`, `keyrefuge`) | Isis restore with `--allow-identity` | only to restore the same phone's own backup |
+
+## Images and AP files
+
+`odin4` takes tar files. Isis builds one with a single `<partition>.img` inside and passes it with
+`-a`. Check the device and flags your `odin4` build expects with `odin4 --help` and `odin4 -l` before
+the first flash.
+
+## If the phone will not boot after a flash
+
+1. Enter download mode (steps above).
+2. Flash the partition you changed back from your Isis backup with `isis/restore.sh`.
+3. If download mode itself does not appear, stop and ask for help in an issue. Do not try other
+   tools on the bootloader.

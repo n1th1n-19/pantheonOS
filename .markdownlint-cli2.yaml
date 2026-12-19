@@ -7,6 +7,8 @@ config:
     siblings_only: true
   # Docs use bold run-in labels as list leads.
   MD036: false
+  # Compact separator rows (|---|) are the house style for tables.
+  MD060: false
 ignores:
   # GitHub prepends the PR title, so the template starts at level 2 on purpose.
   - ".github/pull_request_template.md"
