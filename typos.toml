@@ -6,3 +6,5 @@ extend-exclude = ["LICENSE", "*.lock"]
 hermod = "hermod"
 # Qualcomm bootloader partition name
 abl = "abl"
+# e2fsprogs tool name (mke2fs)
+mke = "mke"

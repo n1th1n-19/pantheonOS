@@ -6,6 +6,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Added
 
+- Osiris: `osiris/userdata.sh` builds the phone's userdata image (ext4 without features the 4.19
+  kernel cannot mount) holding the system images; `osiris/sparse.py` writes and reads Android sparse
+  images with the standard library only.
+- Atlas: `pack-boot.sh --ramdisk` replaces the ramdisk too.
 - Hephaestus: `hephaestus/fetch.sh` downloads UBports' prebuilt Halium 14 image pinned in
   `hephaestus/halium.lock` and extracts `android-rootfs.img`; it is multilib, so no local Halium
   build is needed for 32-bit vendors.
