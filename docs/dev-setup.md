@@ -7,6 +7,7 @@
 | bats | `npm i -g bats` | tests |
 | shellcheck | `pip install --user shellcheck-py` | shell lint |
 | shfmt | `pip install --user shfmt-py` | shell formatting |
+| actionlint | `pip install --user actionlint-py` | workflow lint |
 | markdownlint-cli2 | `npm i -g markdownlint-cli2` | docs lint |
 | typos | `pip install --user typos` | spelling |
 | lychee (optional) | `cargo install lychee` | link check; CI runs it anyway |

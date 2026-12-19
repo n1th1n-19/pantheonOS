@@ -17,6 +17,7 @@ The `ci` workflow runs on every pull request and on `main`:
 | Job | Checks |
 |---|---|
 | shell | shellcheck and shfmt on every shell script and bats file |
+| workflows | actionlint on every GitHub Actions workflow |
 | test | all bats tests |
 | markdown | markdownlint |
 | links | links inside the repository, offline |

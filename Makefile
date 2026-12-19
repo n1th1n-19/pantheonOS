@@ -10,6 +10,7 @@ test:
 lint:
 	git ls-files -z '*.sh' '*.bats' | xargs -0 --no-run-if-empty shellcheck
 	git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shfmt -d -i 2 -ci
+	actionlint
 	markdownlint-cli2 "**/*.md"
 	typos
 	scripts/ci/guard.sh

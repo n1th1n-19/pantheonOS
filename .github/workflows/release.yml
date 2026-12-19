@@ -11,8 +11,6 @@ permissions:
 
 jobs:
   package:
-    # Nothing to ship until the Isis backup tools exist.
-    if: hashFiles('isis/backup.sh') != ''
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.v.outputs.version }}
