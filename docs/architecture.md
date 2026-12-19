@@ -10,7 +10,7 @@ Samsung bootloader (never modified)
 └─ boot.img
    ├─ Atlas kernel: the phone's 4.19 kernel + Halium config
    └─ initramfs: Eos boot animation, Anubis unlock
-      └─ Debian 13, arm64 with armhf multiarch, on the userdata partition
+      └─ Debian 13, armhf with arm64 multiarch (see phase-2.md), on the userdata partition
          ├─ Hephaestus: Halium container (Android 13/14 system image, stock /vendor)
          │    vendor services: hwcomposer, gralloc, audio, bluetooth, camera
          ├─ armhf bridges (the only processes that load vendor libraries)

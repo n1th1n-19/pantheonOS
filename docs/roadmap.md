@@ -9,7 +9,7 @@ are met on a real phone, not when the code is written.
 | 0b | Run the real backup; record facts read-only (stock `boot.img` header, PIT, `/proc/cmdline`, battery controls) | `isis/verify.sh` passes on the backup; [devices/f13.md](devices/f13.md) updated | none |
 | 1 | Atlas kernel under stock Android | Android still boots and `uname -r` shows `-atlas`; Halium config check clean; restore of the stock `boot.img` rehearsed with `odin4` | `boot`, `vbmeta` (asks first) |
 | 1b | Halium 14 system image: UBports' prebuilt multilib arm64 image, pinned and hash-checked; see [halium.md](halium.md) | `hephaestus/fetch.sh` verifies and extracts it (done) | none |
-| 2 | Debian with the Halium container | SSH over USB with hermod; container running; `test_hwcomposer` draws; Eos shows | `userdata` (asks first; Android kept until phase 3 passes) |
+| 2 | Debian with the Halium container; plan in [phase-2.md](phase-2.md) | SSH over USB with hermod; container running; `test_hwcomposer` draws; Eos shows | `userdata` (asks first; Android kept until phase 3 passes) |
 | 3 | Hardware: display, touch, charging, Wi-Fi, audio, microphone, Bluetooth, camera last | one test script per part passes on the phone; idle memory measured | none |
 | 4 | AI stack: Athena, Thoth, Mimir, Metis, Hermes, Apis core | API answers from a PC; requests without a token get 401; a model too big for free memory is refused | none |
 | 5 | Ra interface, generative UI, Gaia setup, Anubis encryption, plugins, connectors | a fresh phone goes through Gaia and answers `Hey <name>, what's on today?`; 24 hour soak with no out-of-memory kill | none |
