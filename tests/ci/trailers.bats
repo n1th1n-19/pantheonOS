@@ -23,6 +23,13 @@ commit() { git commit -q --allow-empty -m "$1"; }
   [ "$status" -eq 0 ]
 }
 
+@test "passes for humans whose names match AI product words" {
+  commit $'feat: x\n\nCo-Authored-By: Devin Smith <devin.smith@example.com>'
+  commit $'feat: y\n\nCo-Authored-By: Claude Monet <claude@example.com>'
+  run "$CHECK" "$BASE..HEAD"
+  [ "$status" -eq 0 ]
+}
+
 @test "fails on an AI co-author trailer and names the commit" {
   commit $'feat: x\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
   sha="$(git rev-parse --short HEAD)"

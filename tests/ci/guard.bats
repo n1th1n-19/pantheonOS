@@ -30,6 +30,24 @@ teardown() { rm -rf "$WORK"; }
   for f in AP.tar.md5 efs.tar sboot.bin.lz4 fw.zip layout.pit; do [[ "$output" == *"$f"* ]]; done
 }
 
+@test "fails on compressed archives and upper-case names" {
+  for f in backup.tar.gz rootfs.tar.xz BOOT.IMG Layout.PIT; do echo x >"$f"; done
+  run "$GUARD" backup.tar.gz rootfs.tar.xz BOOT.IMG Layout.PIT
+  [ "$status" -eq 1 ]
+  for f in backup.tar.gz rootfs.tar.xz BOOT.IMG Layout.PIT; do [[ "$output" == *"$f"* ]]; done
+}
+
+@test "handles tracked names with spaces and non-ASCII letters" {
+  git init -q .
+  echo x >"my backup.img"
+  echo x >"café.img"
+  git add -f "my backup.img" "café.img"
+  run "$GUARD"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"my backup.img"* ]]
+  [[ "$output" == *"café.img"* ]]
+}
+
 @test "fails on a file over 5 MiB" {
   head -c $((5 * 1024 * 1024 + 1)) /dev/zero >big.dat
   run "$GUARD" big.dat

@@ -4,13 +4,14 @@
 set -euo pipefail
 
 readonly MAX_BYTES=$((5 * 1024 * 1024))
-readonly BANNED_RE='\.(img|lz4|tar|tar\.md5|zip|pit)$'
+readonly BANNED_RE='\.(img|lz4|tar|tar\.(md5|gz|xz|zst|bz2)|tgz|zip|7z|pit)$'
 
 files=("$@")
 if [ ${#files[@]} -eq 0 ]; then
-  mapfile -t files < <(git ls-files)
+  mapfile -d '' -t files < <(git ls-files -z)
 fi
 
+shopt -s nocasematch
 bad=0
 for f in "${files[@]}"; do
   [ -f "$f" ] || continue

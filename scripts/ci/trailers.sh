@@ -4,7 +4,8 @@
 set -euo pipefail
 
 range="${1:?usage: trailers.sh <git-range>}"
-readonly AI_RE='^co-authored-by:.*(claude|anthropic|copilot|openai|chatgpt|gpt-|gemini|codex|cursor|devin)|generated with|🤖'
+# Match AI tools by their bot addresses and exact product names, not by human first names.
+readonly AI_RE='^co-authored-by:.*(@anthropic\.com|@openai\.com|copilot|cursoragent|devin-ai|\[bot\]@)|^co-authored-by: *(claude( (code|opus|sonnet|haiku|fable)[^<]*)?|chatgpt|codex|gemini|github copilot) *<|generated with|🤖'
 
 bad=0
 for sha in $(git rev-list "$range"); do

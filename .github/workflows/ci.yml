@@ -22,9 +22,9 @@ jobs:
           python-version: "3.12"
       - run: pip install shellcheck-py==0.12.0.1 shfmt-py==4.3.0
       - name: shellcheck
-        run: shellcheck $(git ls-files '*.sh' '*.bats')
+        run: git ls-files -z '*.sh' '*.bats' | xargs -0 --no-run-if-empty shellcheck
       - name: shfmt
-        run: shfmt -d -i 2 -ci $(git ls-files '*.sh')
+        run: git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shfmt -d -i 2 -ci
 
   test:
     runs-on: ubuntu-24.04
@@ -68,9 +68,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+      - name: install gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: "8.30.1"
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSfL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  gl.tgz" | sha256sum -c -
+          tar -xzf gl.tgz gitleaks
+      # Scans the whole history: a secret pushed in any commit stays public even if a later commit deletes it.
+      - name: gitleaks
+        run: ./gitleaks git --redact --no-banner .
 
   guard:
     runs-on: ubuntu-24.04

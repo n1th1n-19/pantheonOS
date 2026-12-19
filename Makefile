@@ -1,8 +1,5 @@
 .PHONY: doctor test lint
 
-SH_FILES := $(shell git ls-files '*.sh')
-BATS_FILES := $(shell git ls-files '*.bats')
-
 # Checks that the tools used by `make test` and `make lint` are installed.
 doctor:
 	@scripts/doctor.sh
@@ -11,8 +8,8 @@ test:
 	bats --recursive tests
 
 lint:
-	shellcheck $(SH_FILES) $(BATS_FILES)
-	shfmt -d -i 2 -ci $(SH_FILES)
+	git ls-files -z '*.sh' '*.bats' | xargs -0 --no-run-if-empty shellcheck
+	git ls-files -z '*.sh' | xargs -0 --no-run-if-empty shfmt -d -i 2 -ci
 	markdownlint-cli2 "**/*.md"
 	typos
 	scripts/ci/guard.sh
