@@ -1,0 +1,24 @@
+#!/bin/sh
+# Runs inside the new root filesystem (debos chroot). Sets the hostname, creates the pantheon user
+# with the owner's SSH key and no password, and enables the PantheonOS units.
+# Usage: setup.sh HOSTNAME   (expects the owner's public key at /root/pantheon-key/authorized_keys)
+set -eu
+hostname="$1"
+
+echo "$hostname" >/etc/hostname
+printf '127.0.0.1\tlocalhost\n127.0.1.1\t%s\n' "$hostname" >/etc/hosts
+
+useradd --create-home --shell /bin/bash --groups sudo pantheon
+passwd --lock pantheon
+install -d -m 700 -o pantheon -g pantheon /home/pantheon/.ssh
+install -m 600 -o pantheon -g pantheon /root/pantheon-key/authorized_keys /home/pantheon/.ssh/authorized_keys
+rm -rf /root/pantheon-key
+# The account has no password, so sudo cannot ask for one; access is guarded by the SSH key.
+echo 'pantheon ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/pantheon
+chmod 440 /etc/sudoers.d/pantheon
+
+chmod 755 /usr/lib/pantheon/usb-net.sh
+systemctl enable ssh pantheon-usb-net.service
+systemctl enable lxc@android.service 2>/dev/null || true
+# arm64 libraries for the AI engines next to the armhf base
+dpkg --add-architecture arm64

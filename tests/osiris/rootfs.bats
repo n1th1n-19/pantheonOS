@@ -1,0 +1,45 @@
+#!/usr/bin/env bats
+# osiris/rootfs.sh builds rootfs.img with debos in a container. Dry runs check the inputs and print
+# every step; the image itself is checked when ROOTFS_IMG points at a built one.
+
+setup() {
+  REPO="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
+  TMP="$(mktemp -d)"
+  echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKeyOnlyForTests owner@pc" >"$TMP/key.pub"
+}
+
+teardown() { rm -rf "$TMP"; }
+
+@test "dry run uses the pinned debos image and recipe" {
+  run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out" --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"godebos/debos@sha256:3093b6c120fed1db2881ebffd3355ae4240cf4d7c6d387ba44553c9cc0621784"* ]]
+  [[ "$output" == *"pantheon.yaml"* ]]
+  [[ "$output" == *"/dev/kvm"* ]]
+}
+
+@test "refuses a missing key" {
+  run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/none.pub" --out "$TMP/out" --dry-run
+  [ "$status" -ne 0 ]
+}
+
+@test "refuses a private key" {
+  printf -- '-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n' >"$TMP/id"
+  run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/id" --out "$TMP/out" --dry-run
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"public key"* ]]
+}
+
+@test "requires --ssh-key" {
+  run "$REPO/osiris/rootfs.sh" --out "$TMP/out" --dry-run
+  [ "$status" -eq 2 ]
+}
+
+@test "a built image has the hostname, the key, the SSH policy and the Halium adaptation" {
+  [ -n "${ROOTFS_IMG:-}" ] || skip "set ROOTFS_IMG to a built rootfs.img"
+  [ "$(debugfs -R 'cat /etc/hostname' "$ROOTFS_IMG" 2>/dev/null)" = pantheon ]
+  debugfs -R 'cat /home/pantheon/.ssh/authorized_keys' "$ROOTFS_IMG" 2>/dev/null | grep -q '^ssh-'
+  debugfs -R 'cat /etc/ssh/sshd_config.d/10-pantheon.conf' "$ROOTFS_IMG" 2>/dev/null | grep -q 'PasswordAuthentication no'
+  debugfs -R 'cat /var/lib/dpkg/status' "$ROOTFS_IMG" 2>/dev/null | grep -q '^Package: adaptation-hybris-api33$'
+  debugfs -R 'stat /etc/systemd/system/multi-user.target.wants/pantheon-usb-net.service' "$ROOTFS_IMG" 2>/dev/null | grep -q Inode
+}

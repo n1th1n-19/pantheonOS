@@ -8,7 +8,7 @@ setup() {
   mkdir -p "$TMP/bin"
   cp "$REPO/tests/isis/helpers/fake-odin4" "$TMP/bin/odin4"
   chmod +x "$TMP/bin/odin4"
-  export PATH="$TMP/bin:$PATH"
+  export PATH="$TMP/bin:$PATH" PANTHEON_USB_SETTLE=0
   head -c 4096 /dev/urandom >"$TMP/boot.img"
 }
 

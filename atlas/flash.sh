@@ -42,6 +42,9 @@ grep -q '^/dev/bus/usb/' <<<"$(odin4 -l 2>/dev/null)" || {
   echo "atlas: no phone in download mode after ${wait}s; nothing flashed" >&2
   exit 1
 }
+# udev applies odin4's permission rule a moment after the phone appears; opening it sooner fails
+# with LIBUSB_ERROR_ACCESS.
+sleep "${PANTHEON_USB_SETTLE:-3}"
 # One session only: Samsung download mode accepts a single session per entry, so no separate
 # --check-only run. odin4 matches every file in the archive against the phone's PIT before writing.
 odin4 -a "$work/AP_atlas.tar" --reboot || {

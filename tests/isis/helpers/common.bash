@@ -23,7 +23,7 @@ isis_setup() {
   cp "$BATS_TEST_DIRNAME/helpers/fake-adb" "$TMP/bin/adb"
   cp "$BATS_TEST_DIRNAME/helpers/fake-odin4" "$TMP/bin/odin4"
   chmod +x "$TMP/bin/adb" "$TMP/bin/odin4"
-  export PATH="$TMP/bin:$PATH"
+  export PATH="$TMP/bin:$PATH" PANTHEON_USB_SETTLE=0
   export ISIS_RETRY_DELAY=0
 }
 

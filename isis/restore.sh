@@ -56,6 +56,9 @@ for ((i = 0; i < wait; i++)); do
   sleep 1
 done
 grep -q '^/dev/bus/usb/' <<<"$(odin4 -l 2>/dev/null)" || die "no phone in download mode after ${wait}s; nothing flashed"
+# udev applies odin4's permission rule a moment after the phone appears; opening it sooner fails
+# with LIBUSB_ERROR_ACCESS.
+sleep "${PANTHEON_USB_SETTLE:-3}"
 # One session only: Samsung download mode accepts a single session per entry; odin4 matches the
 # archive against the phone's PIT before writing.
 odin4 -a "$tarball" --reboot || die "odin4 did not flash (see its messages above); restart the phone into download mode before retrying"
