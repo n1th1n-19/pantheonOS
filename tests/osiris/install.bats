@@ -29,6 +29,12 @@ install_args() { echo "--backup $TMP/backup --boot $TMP/boot.img --userdata $TMP
   grep -q -- "--reboot" "$TMP/odin4.log"
 }
 
+@test "puts userdata.img first, so a name the phone rejects stops before anything is written" {
+  run bash -c "echo wipe | '$REPO/osiris/install.sh' $(install_args)"
+  [ "$status" -eq 0 ]
+  [ "$(grep -xE 'boot.img|userdata.img' "$TMP/odin4.log" | head -n1)" = userdata.img ]
+}
+
 @test "says plainly that Android and all data are erased" {
   run bash -c "echo no | '$REPO/osiris/install.sh' $(install_args)"
   [[ "$output" == *"erases"* ]]
