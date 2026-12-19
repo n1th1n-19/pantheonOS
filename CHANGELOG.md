@@ -21,6 +21,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ### Changed
 
+- Phase 2 boots on the Galaxy F13: Debian 13 with the Halium 14 container running, SSH over USB, 3.1 GB of memory available.
+
 - Phase 1 passed on the Galaxy F13: the Atlas kernel boots Android with root, Wi-Fi and audio.
 
 - The Galaxy F13 has no dot-product instructions (Cortex-A55 r0p1); docs and speed estimates now say so.

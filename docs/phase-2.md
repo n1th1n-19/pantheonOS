@@ -33,6 +33,23 @@ hardware services from the stock `vendor` partition, and a PC reaches the phone 
    `lxc-info -n android`, the vendor services (`hwservicemanager`, `vendor.samsung` HALs) and
    `test_hwcomposer`.
 
+## Result (2026-12-20)
+
+PantheonOS boots on the F13. Three problems were found and fixed on the way:
+
+- The bootloader passes `console=ram`, which registers no console, and ignores the boot image's
+  command line, so the ramdisk's `run-init` failed with "opening console: No such device". The
+  kernel now appends `console=tty0` itself (`CONFIG_CMDLINE_EXTEND`).
+- The USB gadget's network interface is `rndis0`, not `usb0`; the link script now reads the name.
+- The bootloader only takes an uncompressed kernel; the ramdisk is slimmed and xz-compressed to fit.
+
+| Criterion | State |
+|---|---|
+| SSH with the owner's key over USB; password refused | passed |
+| `lxc-info -n android` shows `RUNNING`; vendor services run | passed (`sys.boot_completed=1`, SDK 34) |
+| `test_hwcomposer` draws on the screen | not yet (phase 3) |
+| No failed PantheonOS units | `bluebinder`, `lxc-net`, `sensorfwd` fail (phase 3) |
+
 ## Pass criteria
 
 - `ssh pantheon@<usb address>` over USB works with the owner's key, and password login is refused.
