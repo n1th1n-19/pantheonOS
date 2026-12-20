@@ -37,6 +37,7 @@ actions:
       - wpasupplicant
       - unzip
       - iputils-ping
+      - bluez
       - less
 
   - action: overlay
