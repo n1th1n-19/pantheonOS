@@ -95,6 +95,7 @@ if [ "$dry_run" -eq 1 ] || [ "$(git -C "$src" rev-parse HEAD 2>/dev/null)" != "$
   run git -C "$src" fetch -q --depth 1 "$source_url" "$commit"
   run git -C "$src" checkout -q --detach FETCH_HEAD
 fi
+run "$repo/atlas/apply-patches.sh" "$src" "$dev/patches"
 echo "atlas: tools from sources.lock: $(grep -E '^(common_fragments|mer-kernel-check)\|' "$repo/atlas/sources.lock" | cut -d'|' -f1,3 | paste -sd' ')"
 run "$repo/atlas/fetch.sh" "$tools" common_fragments mer-kernel-check
 run "$engine" build -q -t "$tag" -f "$repo/atlas/Containerfile" "$repo/atlas"

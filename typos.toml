@@ -1,5 +1,5 @@
 [files]
-extend-exclude = ["LICENSE", "*.lock"]
+extend-exclude = ["LICENSE", "*.lock", "*.patch"]
 
 [default.extend-words]
 # Proper names used in this project
