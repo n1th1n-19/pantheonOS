@@ -7,12 +7,13 @@ the other devices in your home. The models run on the phone.
 
 PantheonOS is not related to the Pantheon desktop of elementary OS or to Pantheon the web host.
 
-> **Status: Phase 0.** The repository has the backup tool (Isis), the documentation and the build
-> pipeline. Nothing boots on a phone yet. The first target is the Samsung Galaxy F13 (SM-E135F,
-> Exynos 850). See the [roadmap](docs/roadmap.md).
+> **Status: Phase 3, hardware bring-up on the Samsung Galaxy F13** (SM-E135F, Exynos 850).
+> PantheonOS boots on the phone with display, touch, Wi-Fi and charging working. There is no
+> assistant or interface yet. See [Status](#status) and the [roadmap](docs/roadmap.md).
 
 ## Contents
 
+- [Status](#status)
 - [Why](#why)
 - [How it works](#how-it-works)
 - [What it will do](#what-it-will-do)
@@ -26,6 +27,62 @@ PantheonOS is not related to the Pantheon desktop of elementary OS or to Pantheo
 - [Contributing](#contributing)
 - [Related projects](#related-projects)
 - [License](#license)
+
+## Status
+
+Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not started. Details are in
+[docs/phase-3.md](docs/phase-3.md).
+
+### Ports
+
+| Phone | State | Notes |
+|---|---|---|
+| Samsung Galaxy F13 (SM-E135F) | 🟡 | boots PantheonOS; hardware bring-up in progress |
+| Any other phone | 🔴 | none yet; ask with a `device-request` issue |
+
+### Hardware on the F13
+
+| Part | State | Notes |
+|---|---|---|
+| Kernel | 🟢 | our own build (Atlas) boots, with a patch for touch |
+| Display | 🟢 | `phoc` on the hwcomposer backend, 1080x2408 at 60 Hz |
+| GPU (Mali-G52) | 🟢 | GLES 3.2 through libhybris for the compositor |
+| Touch | 🟢 | Himax HX83112F; the kernel reloads its firmware at every panel power-on |
+| Wi-Fi | 🟢 | NetworkManager on `wlan0` |
+| USB networking | 🟢 | SSH at `172.16.42.1` |
+| Charging | 🟢 | over USB, capped at 80 % |
+| Battery readings | 🟢 | level, voltage, current, temperature in sysfs |
+| Screen off and on | 🟡 | touch patch covers it; nothing turns the screen off yet |
+| Power key | 🟡 | long press powers off, which Samsung turns into a reboot while USB is connected |
+| Charging while off | 🔴 | needs Samsung's charger mode in the boot image |
+| Audio | 🔴 | not started |
+| Microphone | 🔴 | not started |
+| Bluetooth | 🔴 | `bluebinder` fails at boot |
+| Sensors | 🔴 | `sensorfwd` fails at boot |
+| Camera | 🔴 | not started; the riskiest part |
+
+### Components
+
+| Component | Job | State | Notes |
+|---|---|---|---|
+| Isis | backup and restore | 🟢 | tested on the F13 |
+| Atlas | kernel builds | 🟢 | pinned sources, config check, per-phone patches, boot image packing |
+| Hephaestus | Android hardware layer | 🟢 | Halium 14 container on the stock vendor partition; libhybris rebuilt with an ABI fix ([droidian/libhybris#4](https://github.com/droidian/libhybris/issues/4)) |
+| Osiris | image builder, installer, updates | 🟡 | builds `rootfs.img` with every fix; not flashed yet; no installer or updates |
+| Iris | Wi-Fi | 🟢 | NetworkManager |
+| Thor | power and battery | 🟡 | charge cap only |
+| Mimir | models | 🟡 | early Rust code |
+| Ra | interface | 🔴 | no compositor service yet; `phoc` is started by hand |
+| Eos | boot animation | 🔴 | not started |
+| Apollo | audio | 🔴 | not started |
+| Janus | Bluetooth | 🔴 | not started |
+| Horus | camera and vision | 🔴 | not started |
+| Athena, Thoth, Hermes, Zeus | AI engine, voice, API, phone control | 🔴 | not started |
+| Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
+
+### Known problems
+
+- `bluebinder`, `lxc-net` and `sensorfwd` fail at every boot; `lxc-android-notify` aborts.
 
 ## Why
 
@@ -105,7 +162,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 | Phone | Model | Chip | State |
 |---|---|---|---|
-| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 2: PantheonOS boots, SSH over USB, Android container running; no display yet |
+| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi and charging work; audio, Bluetooth and camera not yet |
 
 Want another phone? Read [docs/porting.md](docs/porting.md) and open a device request issue. A phone
 needs an unlockable bootloader, Android 9 or newer, and published kernel source.
