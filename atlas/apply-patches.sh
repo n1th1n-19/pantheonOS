@@ -11,6 +11,9 @@ dir="${2:?usage: apply-patches.sh SRC PATCH_DIR}"
 shopt -s nullglob
 patches=("$dir"/*.patch)
 [ "${#patches[@]}" -gt 0 ] || exit 0
+# git -C runs in SRC, so a relative patch folder must be made absolute first
+dir="$(cd "$dir" && pwd)"
+patches=("$dir"/*.patch)
 git -C "$src" checkout -q -f HEAD -- .
 git -C "$src" clean -q -f -d
 git -C "$src" apply "${patches[@]}" || {

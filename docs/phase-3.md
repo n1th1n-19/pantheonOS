@@ -12,7 +12,8 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 | Touch | works with a kernel patch | Himax HX83112F on `/dev/input/event5`; libinput in `phoc` picks it up. See below |
 | Charging | works, capped at 80 % | the kernel charges on its own over USB; `pantheon-charge-limit.service` sets the cap at boot. See below |
 | Audio and microphone | work | PulseAudio with the droid module on the vendor audio HAL; tested by playing a tone on the speaker and finding it in the microphone recording. See below |
-| Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
+| Bluetooth | works with a kernel patch | `bluebinder` passes HCI from the vendor HAL to BlueZ; the controller has the phone's own address and a scan found a PC at -47 dBm. See below |
+| Camera | not started | `lxc-net` and `sensorfwd` units fail at boot |
 
 ## Findings
 
@@ -132,6 +133,36 @@ Testing without listening: play a 1 kHz tone on `sink.primary-out` while `parec`
 `source.droid`, then compare the 1 kHz energy (Goertzel) with a recording made in silence. After a
 reboot it was 5504 with the tone and 0.5 without; 700 Hz and 1500 Hz stayed below 1.
 
+### Bluetooth: Samsung's HCI sockets and three start-up races
+
+Samsung's defconfig leaves the Linux Bluetooth stack off. With `CONFIG_BT=y` the phone booted and
+then reset about 45 s later, at every boot, because the first program to open an HCI socket
+crashed the kernel. Samsung commented out most of `net/bluetooth/hci_sock.c`: its
+`hci_sock_create` returns 0 without a socket, and `bt_sock_create` then hits `BUG_ON(!sk)`. The
+rest of `net/bluetooth` matches Linux 4.19.198.
+`devices/f13/kernel/patches/0002-bluetooth-restore-upstream-hci-sock.patch` restores the upstream
+file. Samsung's crash record named the line: after a reset, `/proc/reset_reason_extra_info` holds
+`"BUG":"net/bluetooth/af_bluetooth.c:71"` and the call stack.
+
+To find it without a serial console: mask `bluebinder` and `bluetooth` so the phone stays up,
+start `bluebinder` by hand, and read `/proc/reset_reason_extra_info` after the reset.
+`/proc/last_kmsg` holds only the bootloader's log, and a forced restart overwrites the reason.
+
+Then three start-up races:
+
+1. `waitforservice` and `bluebinder` load Android's libc through libhybris, so `bluebinder` now
+   starts after `pantheon-apex.service` (shared, for every phone).
+2. Droidian's `waitforservice` pattern matches `wlbtd`, which runs several seconds before the
+   Bluetooth HAL, so `bluebinder` could not reach the HAL and hit systemd's restart limit.
+3. At its first HCI open the HAL cannot read the address in efs (`ro.bt.bdaddr_path`) and makes
+   up a random one, different at every boot.
+
+`pantheon-bt-address.service` fixes both of the last two: it waits for
+`init.svc.vendor.bluetooth-1-0`, then sets `persist.service.bdroid.bdaddr` from
+`/mnt/vendor/efs/bluetooth/bt_addr`. It is a unit of its own because `bluebinder`'s
+`DevicePolicy=strict` blocks `lxc-attach` even with `ExecStartPre=+`. Droidian's
+`bluebinder_post.sh` also needs the address and calls the F13's `droid-get-bt-address.sh`.
+
 ## Next
 
-1. Bluetooth, then camera.
+1. Camera.

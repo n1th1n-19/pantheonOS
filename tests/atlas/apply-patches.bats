@@ -48,3 +48,10 @@ teardown() { rm -rf "$TMP"; }
   [ "$status" -eq 0 ]
   [ "$(cat "$TMP/src/a.c")" = "$(printf 'one\ntwo')" ]
 }
+
+@test "takes a patch folder relative to the current folder" {
+  cd "$TMP"
+  run "$REPO/atlas/apply-patches.sh" "$TMP/src" patches
+  [ "$status" -eq 0 ]
+  [ "$(cat "$TMP/src/a.c")" = "$(printf 'one\ntwo\nthree')" ]
+}

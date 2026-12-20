@@ -109,3 +109,14 @@ FAKE
   grep -q -- "--groups sudo,audio pantheon" "$s"
   grep -q "/var/lib/systemd/linger/pantheon" "$s"
 }
+
+@test "the recipe installs BlueZ, the Linux side of bluebinder" {
+  grep -qx "      - bluez" "$REPO/osiris/rootfs/pantheon.yaml"
+}
+
+@test "bluebinder starts after the APEX payloads are mounted" {
+  # its waitforservice loads Android's libc through libhybris and aborts without the payloads
+  c="$REPO/osiris/rootfs/overlay/etc/systemd/system/bluebinder.service.d/10-pantheon-apex.conf"
+  grep -qx "After=pantheon-apex.service" "$c"
+  grep -qx "Wants=pantheon-apex.service" "$c"
+}
