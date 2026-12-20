@@ -9,7 +9,8 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 |---|---|---|
 | Wi-Fi | works | needs `wpasupplicant`; connect on `wlan0` explicitly (`nmcli device wifi connect SSID ifname wlan0`), the phone also has `swlan0` and `p2p0` |
 | Display | works | `phoc` on the wlroots hwcomposer backend drives the 1080x2408 panel at 60 Hz (GLES 3.2 on the Mali-G52); `weston-simple-shm` shows its pattern on the screen |
-| Touch, charging, audio, mic, Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
+| Touch | works with a kernel patch | Himax HX83112F on `/dev/input/event5`; libinput in `phoc` picks it up. See below |
+| Charging, audio, mic, Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
 
 ## Findings
 
@@ -66,6 +67,29 @@ Android's `libc.so` with `android_dlopen` and calls `__system_properties_init` r
 the compositor, where gdb can break on addresses inside bionic (libc base plus the offset of
 `PropertyInfoAreaFile::LoadPath`, found with `objdump` on the phone).
 
+### Touch firmware is lost at every panel power-on
+
+The F13's Himax HX83112F is one chip for the display and the touch panel, and it has no flash: the
+driver loads the touch firmware into it at boot. Turning the panel on resets the chip, which wipes
+that firmware. After that the driver logs only `All Zero event` and `point data_checksum not match`
+and sends no touch events.
+
+On Android, the system writes the display state to `/sys/class/sec/tsp/enabled` at every screen
+on and off, and the driver reloads the firmware on resume. Writing the same states by hand after
+the compositor started brought touch back:
+
+```sh
+for v in 1,0 1,1 2,0 2,1; do echo $v | sudo tee /sys/class/sec/tsp/enabled; done
+```
+
+The values are `display_state,display_event` from the driver: state 1 is off and 2 is on, event 0
+is early and 1 is late. The first power-on after boot finds the driver resumed, so it has to be
+suspended (state 1) before the resume reloads anything.
+
+`devices/f13/kernel/patches/0001-himax-reload-touch-firmware-on-unblank.patch` does this in the
+kernel: the driver follows the framebuffer blank events, so touch comes back after every panel
+power-on with any compositor. Atlas applies a phone's `kernel/patches/*.patch` in name order.
+
 ## Next
 
-1. Touch (libinput on the touchscreen event device), then charging, audio, Bluetooth, camera.
+1. Charging, then audio, Bluetooth, camera.

@@ -1,0 +1,73 @@
+diff --git a/drivers/input/touchscreen/himax/hx83xxx_spi/himax_common.h b/drivers/input/touchscreen/himax/hx83xxx_spi/himax_common.h
+index 3495b1796..bc8536d78 100755
+--- a/drivers/input/touchscreen/himax/hx83xxx_spi/himax_common.h
++++ b/drivers/input/touchscreen/himax/hx83xxx_spi/himax_common.h
+@@ -507,6 +507,9 @@ struct himax_ts_data {
+ 	int bus_speed;
+ 
+ 	struct notifier_block reboot_notifier;
++	struct notifier_block fb_notifier;
++	struct work_struct fb_work;
++	int fb_blank;
+ 
+ #if IS_ENABLED(CONFIG_INPUT_SEC_NOTIFIER)
+ 	struct notifier_block himax_input_nb;
+diff --git a/drivers/input/touchscreen/himax/hx83xxx_spi/himax_platform_SPI.c b/drivers/input/touchscreen/himax/hx83xxx_spi/himax_platform_SPI.c
+index 39ba7a612..cc2d275a9 100755
+--- a/drivers/input/touchscreen/himax/hx83xxx_spi/himax_platform_SPI.c
++++ b/drivers/input/touchscreen/himax/hx83xxx_spi/himax_platform_SPI.c
+@@ -16,6 +16,7 @@
+ #include "himax_common.h"
+ #include "himax_platform_SPI.h"
+ #include <linux/spi/spi.h>
++#include <linux/fb.h>
+ 
+ 
+ int i2c_error_count;
+@@ -1221,6 +1222,36 @@ static int otg_flag;
+ 
+ #if IS_ENABLED(CONFIG_VBUS_NOTIFIER)
+ #if IS_ENABLED(CONFIG_USB_TYPEC_MANAGER_NOTIFIER)
++/*
++ * PantheonOS: the panel reset at every panel power-on wipes the firmware of this zero-flash
++ * touch and display chip. Android reloads it by writing the display state to sec/tsp/enabled;
++ * without Android, follow the framebuffer blank events instead.
++ */
++static void himax_fb_work(struct work_struct *work)
++{
++	struct himax_ts_data *ts = container_of(work, struct himax_ts_data, fb_work);
++
++	/* The first power-on after boot finds the driver resumed: suspend first so resume reloads. */
++	ts->pdata->early_suspend(ts->dev);
++	ts->pdata->late_suspend(ts->dev);
++	if (ts->fb_blank == FB_BLANK_UNBLANK) {
++		ts->pdata->early_resume(ts->dev);
++		ts->pdata->late_resume(ts->dev);
++	}
++}
++
++static int himax_fb_notifier(struct notifier_block *nb, unsigned long event, void *data)
++{
++	struct himax_ts_data *ts = container_of(nb, struct himax_ts_data, fb_notifier);
++	struct fb_event *evdata = data;
++
++	if (event != FB_EVENT_BLANK || !evdata || !evdata->data)
++		return NOTIFY_DONE;
++	ts->fb_blank = *(int *)evdata->data;
++	schedule_work(&ts->fb_work);
++	return NOTIFY_OK;
++}
++
+ static int himax_ccic_notification(struct notifier_block *nb,
+ 	   unsigned long action, void *data)
+ {
+@@ -1443,6 +1474,9 @@ int himax_chip_common_probe(struct spi_device *spi)
+ 
+ 	ts->reboot_notifier.notifier_call = himax_reboot_notifier;
+ 	register_reboot_notifier(&ts->reboot_notifier);
++	INIT_WORK(&ts->fb_work, himax_fb_work);
++	ts->fb_notifier.notifier_call = himax_fb_notifier;
++	fb_register_client(&ts->fb_notifier);
+ 
+ #if defined(HX_USB_DETECT_GLOBAL)
+ 	ts->USB_detect_flag = USB_PLUG_DETACHED;

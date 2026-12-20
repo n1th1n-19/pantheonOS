@@ -49,3 +49,12 @@ teardown() { rm -rf "$WORK"; }
   run "$REPO/atlas/build.sh" --bogus
   [ "$status" -eq 2 ]
 }
+
+@test "dry run applies the phone's kernel patches before configuring" {
+  run "$REPO/atlas/build.sh" --device f13 --work "$WORK" --dry-run
+  [ "$status" -eq 0 ]
+  patch=$(grep -n "apply-patches.sh" <<<"$output" | head -1 | cut -d: -f1)
+  cfg=$(grep -n "exynos850-m13dd_defconfig" <<<"$output" | head -1 | cut -d: -f1)
+  [ -n "$patch" ] && [ "$patch" -lt "$cfg" ]
+  [[ "$output" == *"devices/f13/kernel/patches"* ]]
+}
