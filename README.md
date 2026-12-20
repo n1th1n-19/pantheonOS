@@ -8,7 +8,7 @@ the other devices in your home. The models run on the phone.
 PantheonOS is not related to the Pantheon desktop of elementary OS or to Pantheon the web host.
 
 > **Status: Phase 3, hardware bring-up on the Samsung Galaxy F13** (SM-E135F, Exynos 850).
-> PantheonOS boots on the phone with display, touch, Wi-Fi and charging working. There is no
+> PantheonOS boots on the phone with display, touch, Wi-Fi, charging and audio working. There is no
 > assistant or interface yet. See [Status](#status) and the [roadmap](docs/roadmap.md).
 
 ## Contents
@@ -55,8 +55,8 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Screen off and on | 🟡 | touch patch covers it; nothing turns the screen off yet |
 | Power key | 🟡 | long press powers off, which Samsung turns into a reboot while USB is connected |
 | Charging while off | 🔴 | needs Samsung's charger mode in the boot image |
-| Audio | 🔴 | not started |
-| Microphone | 🔴 | not started |
+| Audio | 🟢 | speaker through PulseAudio and the vendor audio HAL |
+| Microphone | 🟢 | recorded through the same HAL |
 | Bluetooth | 🔴 | `bluebinder` fails at boot |
 | Sensors | 🔴 | `sensorfwd` fails at boot |
 | Camera | 🔴 | not started; the riskiest part |
@@ -74,7 +74,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Mimir | models | 🟡 | early Rust code |
 | Ra | interface | 🔴 | no compositor service yet; `phoc` is started by hand |
 | Eos | boot animation | 🔴 | not started |
-| Apollo | audio | 🔴 | not started |
+| Apollo | audio | 🟢 | PulseAudio on the vendor HAL; no volume keys or routing yet |
 | Janus | Bluetooth | 🔴 | not started |
 | Horus | camera and vision | 🔴 | not started |
 | Athena, Thoth, Hermes, Zeus | AI engine, voice, API, phone control | 🔴 | not started |
@@ -162,7 +162,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 | Phone | Model | Chip | State |
 |---|---|---|---|
-| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi and charging work; audio, Bluetooth and camera not yet |
+| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi, charging and audio work; Bluetooth and camera not yet |
 
 Want another phone? Read [docs/porting.md](docs/porting.md) and open a device request issue. A phone
 needs an unlockable bootloader, Android 9 or newer, and published kernel source.

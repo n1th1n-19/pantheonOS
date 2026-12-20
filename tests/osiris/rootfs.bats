@@ -40,7 +40,7 @@ teardown() { rm -rf "$TMP"; }
   [ "$(debugfs -R 'cat /etc/hostname' "$ROOTFS_IMG" 2>/dev/null)" = pantheon ]
   debugfs -R 'cat /home/pantheon/.ssh/authorized_keys' "$ROOTFS_IMG" 2>/dev/null | grep -q '^ssh-'
   debugfs -R 'cat /etc/ssh/sshd_config.d/10-pantheon.conf' "$ROOTFS_IMG" 2>/dev/null | grep -q 'PasswordAuthentication no'
-  debugfs -R 'cat /var/lib/dpkg/status' "$ROOTFS_IMG" 2>/dev/null | grep -q '^Package: adaptation-hybris-api33$'
+  debugfs -R 'cat /var/lib/dpkg/status' "$ROOTFS_IMG" 2>/dev/null | grep -q '^Package: halium-wrappers$'
   debugfs -R 'stat /etc/systemd/system/multi-user.target.wants/pantheon-usb-net.service' "$ROOTFS_IMG" 2>/dev/null | grep -q Inode
 }
 
@@ -102,4 +102,10 @@ FAKE
   [ "$status" -eq 0 ]
   PATH="$TMP/bin:$PATH" run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out" --device f13
   [ "$status" -eq 0 ]
+}
+
+@test "the owner can use the sound devices and their user services start at boot" {
+  s="$REPO/osiris/rootfs/setup.sh"
+  grep -q -- "--groups sudo,audio pantheon" "$s"
+  grep -q "/var/lib/systemd/linger/pantheon" "$s"
 }

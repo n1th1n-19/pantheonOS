@@ -11,3 +11,7 @@ install -m 644 /usr/lib/pantheon/f13/vndservicemanager.rc "$rc"
 # The container's /vendor/lib needs a file to bind the stub onto (see the android-mount drop-in).
 install -d /usr/lib/droid-vendor-overlay/lib
 touch /usr/lib/droid-vendor-overlay/lib/libselinux_stubs.so
+# The audio HAL is API 2.0: it routes with set_parameters and has no create_audio_patch, which the
+# droid-modern module calls (a NULL pointer). jb2q is the module for these HALs; installing it
+# removes droid-modern and the adaptation metapackage that names it, and keeps the rest.
+apt-get install -y pulseaudio-modules-droid-jb2q

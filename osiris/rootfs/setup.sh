@@ -8,7 +8,9 @@ hostname="$1"
 echo "$hostname" >/etc/hostname
 printf '127.0.0.1\tlocalhost\n127.0.1.1\t%s\n' "$hostname" >/etc/hosts
 
-useradd --create-home --shell /bin/bash --groups sudo pantheon
+useradd --create-home --shell /bin/bash --groups sudo,audio pantheon
+# Start the owner's user services (the sound server among them) at boot, with nobody logged in.
+mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/pantheon
 passwd --lock pantheon
 install -d -m 700 -o pantheon -g pantheon /home/pantheon/.ssh
 install -m 600 -o pantheon -g pantheon /root/pantheon-key/authorized_keys /home/pantheon/.ssh/authorized_keys
