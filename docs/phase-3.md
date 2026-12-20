@@ -8,7 +8,7 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 | Part | State | Notes |
 |---|---|---|
 | Wi-Fi | works | needs `wpasupplicant`; connect on `wlan0` explicitly (`nmcli device wifi connect SSID ifname wlan0`), the phone also has `swlan0` and `p2p0` |
-| Display | compositor runs | `phoc` on the wlroots hwcomposer backend adds the 1080x2408 panel at 60 Hz with GLES 3.2 on the Mali-G52; seeing a picture is the next check |
+| Display | works | `phoc` on the wlroots hwcomposer backend drives the 1080x2408 panel at 60 Hz (GLES 3.2 on the Mali-G52); `weston-simple-shm` shows its pattern on the screen |
 | Touch, charging, audio, mic, Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
 
 ## Findings
@@ -18,7 +18,9 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 Halium 14 ships its APEXes as `.apex` files. Droidian's `lxc-android` only mounts flattened APEXes,
 so libhybris on the host could not find Android's bionic (`libc.so not found`). The rootfs now has
 `pantheon-apex.service`, which extracts each `apex_payload.img` once into `/var/lib/pantheon/apex`
-and mounts it read-only under `/android/apex` before the container starts.
+and mounts it read-only under `/android/apex`. It runs after the container starts, because
+`lxc-android`'s pre-start hook mounts a fresh tmpfs on `/apex` (a link to `/android/apex`), and it
+makes that tmpfs private so mounts made inside the container do not cover the payloads.
 
 ### vndservicemanager on a 32-bit vendor
 
@@ -59,6 +61,5 @@ the compositor, where gdb can break on addresses inside bionic (libc base plus t
 
 ## Next
 
-1. Confirm a picture on the panel (phoc background, then a client).
-2. Make the libhybris rebuild part of the image build, and report the ABI problem to Droidian.
-3. Touch (libinput on the touchscreen event device), then charging, audio, Bluetooth, camera.
+1. Make the libhybris rebuild part of the image build, and report the ABI problem to Droidian.
+2. Touch (libinput on the touchscreen event device), then charging, audio, Bluetooth, camera.

@@ -20,9 +20,12 @@ run() {
   exit 1
 }
 mkdir -p "$CACHE" "$APEX_ROOT"
-if [ "${PANTHEON_DRY_MOUNT:-0}" != 1 ] && ! mountpoint -q "$APEX_ROOT"; then
-  mount -t tmpfs -o mode=755 apex "$APEX_ROOT"
+if ! mountpoint -q "$APEX_ROOT"; then
+  run mount -t tmpfs -o mode=755 apex "$APEX_ROOT"
 fi
+# The container binds /apex and Android's init mounts its own tmpfs there; on a shared mount that
+# tmpfs propagates back to the host and hides these payloads.
+run mount --make-private "$APEX_ROOT"
 
 for apex in "$ANDROID"/system/apex/* "$ANDROID"/system_ext/apex/*; do
   [ -e "$apex" ] || continue

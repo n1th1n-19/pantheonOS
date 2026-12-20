@@ -3,6 +3,8 @@
 # Halium system image under /android/apex, so libhybris finds bionic and the other APEX libraries
 # on the host side. Droidian's own mounter only handles flattened APEXes.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   REPO="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
   SCRIPT="$REPO/osiris/rootfs/overlay/usr/lib/pantheon/apex-mount.sh"
@@ -70,4 +72,21 @@ with zipfile.ZipFile(sys.argv[1], "w") as z: z.writestr("apex_payload.img", "vnd
   run "$SCRIPT"
   [ "$status" -eq 1 ]
   [[ "$output" == *"no APEX"* ]]
+}
+
+@test "keeps the container's own /apex mounts off the host" {
+  # Android init in the container mounts a tmpfs on its bind of /apex; on a shared mount that
+  # tmpfs propagates back and hides the payloads from libhybris.
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"mount -t tmpfs -o mode=755 apex $T/android/apex"* ]]
+  [[ "$output" == *"mount --make-private $T/android/apex"* ]]
+}
+
+@test "the service mounts after the container starts" {
+  # lxc-android's pre-start hook mounts a fresh tmpfs on /apex; mounting before it hides the payloads.
+  unit="$REPO/osiris/rootfs/overlay/etc/systemd/system/pantheon-apex.service"
+  grep -qx "After=android-mount.service lxc@android.service" "$unit"
+  run ! grep -q "Before=lxc@android.service" "$unit"
+  run ! grep -q "RequiredBy=lxc@android.service" "$unit"
 }

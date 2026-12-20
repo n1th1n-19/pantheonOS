@@ -1,7 +1,7 @@
 [Unit]
 Description=PantheonOS: mount Android APEX payloads for libhybris
-After=android-mount.service
-Before=lxc@android.service
+# After the container: its pre-start hook mounts a fresh tmpfs on /apex, which would hide the payloads.
+After=android-mount.service lxc@android.service
 
 [Service]
 Type=oneshot
@@ -10,4 +10,3 @@ ExecStart=/usr/lib/pantheon/apex-mount.sh
 
 [Install]
 WantedBy=multi-user.target
-RequiredBy=lxc@android.service
