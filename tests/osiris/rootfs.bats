@@ -86,3 +86,20 @@ teardown() { rm -rf "$TMP"; }
   grep -qx "HandlePowerKey=ignore" "$conf"
   grep -qx "HandlePowerKeyLongPress=poweroff" "$conf"
 }
+
+@test "the recipe's setup scripts are executable, with and without --device" {
+  mkdir -p "$TMP/bin"
+  printf "#!/bin/sh\n: >\"\$3\"\n" >"$TMP/bin/curl"
+  printf '#!/bin/sh\nexit 0\n' >"$TMP/bin/sha256sum"
+  # fake podman: fail like debos's Verify stage when a script the recipe runs is not executable
+  cat >"$TMP/bin/podman" <<'FAKE'
+#!/bin/sh
+for a; do case "$a" in *:/recipes) r="${a%:/recipes}" ;; esac; done
+for s in setup.sh device/setup.sh local-debs.sh; do [ -x "$r/$s" ] || { echo "not executable: $s"; exit 1; }; done
+FAKE
+  chmod +x "$TMP/bin/"*
+  PATH="$TMP/bin:$PATH" run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out"
+  [ "$status" -eq 0 ]
+  PATH="$TMP/bin:$PATH" run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out" --device f13
+  [ "$status" -eq 0 ]
+}
