@@ -59,3 +59,23 @@ teardown() { rm -rf "$TMP"; }
 @test "the recipe installs Wi-Fi, the APEX mounter's unzip and ping" {
   for p in wpasupplicant unzip iputils-ping; do grep -qx "      - $p" "$REPO/osiris/rootfs/pantheon.yaml"; done
 }
+
+@test "dry run with --debs names the folder of local packages" {
+  mkdir -p "$TMP/debs" && touch "$TMP/debs/libhybris_1_armhf.deb"
+  run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out" --debs "$TMP/debs" --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"local packages $TMP/debs"* ]]
+}
+
+@test "refuses a --debs folder without .deb files" {
+  mkdir -p "$TMP/debs"
+  run "$REPO/osiris/rootfs.sh" --ssh-key "$TMP/key.pub" --out "$TMP/out" --debs "$TMP/debs" --dry-run
+  [ "$status" -eq 1 ]
+  [[ "$output" == *".deb"* ]]
+}
+
+@test "the recipe installs the local packages after the archive ones" {
+  y="$REPO/osiris/rootfs/pantheon.yaml"
+  grep -q "source: debs" "$y"
+  grep -q "script: local-debs.sh" "$y"
+}

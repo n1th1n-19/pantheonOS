@@ -40,6 +40,15 @@ actions:
       - less
 
   - action: overlay
+    description: local package builds (rootfs.sh --debs; empty without it)
+    source: debs
+
+  - action: run
+    description: replace installed packages with the local builds and hold them
+    chroot: true
+    script: local-debs.sh /var/cache/pantheon/debs
+
+  - action: overlay
     description: PantheonOS files (USB network link, SSH policy)
     source: overlay
 
