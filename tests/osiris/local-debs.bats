@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# shellcheck disable=SC2016 # the fakes below keep $ literal on purpose
 # osiris/rootfs/local-debs.sh runs in the image chroot: it replaces installed packages with the local
 # builds in a folder (libhybris from hephaestus/libhybris.sh) and holds them, leaving the rest out.
 
