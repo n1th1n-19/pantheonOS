@@ -96,6 +96,8 @@ if [ "$dry_run" -eq 0 ]; then
     [ ! -d "$device_dir/overlay" ] || cp -R "$device_dir/overlay/." "$recipe/device/overlay/"
     [ ! -f "$device_dir/setup.sh" ] || cp "$device_dir/setup.sh" "$recipe/device/setup.sh"
   fi
+  # debos runs only executable scripts; cp onto the placeholder keeps the placeholder's 644
+  chmod 755 "$recipe/device/setup.sh"
   curl -sSfL -o "$recipe/droidian-bootstrap.gpg" "$key_url"
   echo "$key_sha  $recipe/droidian-bootstrap.gpg" | sha256sum -c --quiet - || {
     echo "osiris: the Droidian bootstrap key does not match its pinned hash" >&2
