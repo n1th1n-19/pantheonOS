@@ -11,7 +11,8 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 | Display | works | `phoc` on the wlroots hwcomposer backend drives the 1080x2408 panel at 60 Hz (GLES 3.2 on the Mali-G52); `weston-simple-shm` shows its pattern on the screen |
 | Touch | works with a kernel patch | Himax HX83112F on `/dev/input/event5`; libinput in `phoc` picks it up. See below |
 | Charging | works, capped at 80 % | the kernel charges on its own over USB; `pantheon-charge-limit.service` sets the cap at boot. See below |
-| Audio, mic, Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
+| Audio and microphone | work | PulseAudio with the droid module on the vendor audio HAL; tested by playing a tone on the speaker and finding it in the microphone recording. See below |
+| Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
 
 ## Findings
 
@@ -108,6 +109,29 @@ Holding the power key powers the phone off, and Samsung's kernel turns that into
 is connected (`sec_power_off: charger connected or power off failed(0), reboot!`). Charging with
 the phone off needs Samsung's charger mode in the boot image (Eos and Thor, later).
 
+### Audio: three fixes between PulseAudio and the vendor HAL
+
+PulseAudio loads the vendor audio HAL (`audio.primary.exynos850.so`) through libhybris with the
+droid module. It took three fixes:
+
+1. **Samsung's extended VNDK libraries.** The HAL needs `get_dai_link` and `mixer_read_event_sec`,
+   which only Samsung's copies of `libaudioroute` and `libtinyalsa` in `/vendor/lib/vndk` define.
+   Android's linker config puts that folder first for vendor code; libhybris searches only
+   `HYBRIS_LD_LIBRARY_PATH`, so the F13 sets it for the PulseAudio user service
+   (`/etc/systemd/user/pulseaudio.service.d/20-pantheon-vendor-vndk.conf`).
+2. **The `audio` group.** The HAL opens `/dev/snd/controlC0`, which only `root` and `audio` may
+   open, so the owner account joins `audio`.
+3. **The droid module for API 2.0.** The HAL reports API 2.0 and routes with `set_parameters`.
+   `pulseaudio-modules-droid-modern` routes with audio patches (API 3.0+) and called the HAL's
+   NULL `create_audio_patch`; `pulseaudio-modules-droid-jb2q` is the module for these HALs.
+
+The owner account lingers, so its user services, PulseAudio among them, start at boot with nobody
+logged in.
+
+Testing without listening: play a 1 kHz tone on `sink.primary-out` while `parec` records
+`source.droid`, then compare the 1 kHz energy (Goertzel) with a recording made in silence. After a
+reboot it was 5504 with the tone and 0.5 without; 700 Hz and 1500 Hz stayed below 1.
+
 ## Next
 
-1. Audio, then Bluetooth, camera.
+1. Bluetooth, then camera.

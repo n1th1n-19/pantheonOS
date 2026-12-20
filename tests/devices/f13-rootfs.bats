@@ -28,3 +28,14 @@ setup() {
 @test "setup.sh is valid shell" {
   sh -n "$D/setup.sh"
 }
+
+@test "audio uses the droid module for the F13's API 2.0 audio HAL" {
+  # droid-modern routes with audio patches (HAL API 3.0+) and calls a NULL create_audio_patch here
+  grep -q "pulseaudio-modules-droid-jb2q" "$D/setup.sh"
+}
+
+@test "PulseAudio finds Samsung's extended VNDK libraries in /vendor/lib/vndk first" {
+  # the audio HAL needs get_dai_link and mixer_read_event_sec, which only those copies define
+  conf="$D/overlay/etc/systemd/user/pulseaudio.service.d/20-pantheon-vendor-vndk.conf"
+  grep -qx "Environment=HYBRIS_LD_LIBRARY_PATH=/vendor/lib/vndk:/vendor/lib:/system/lib:/odm/lib" "$conf"
+}
