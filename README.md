@@ -57,7 +57,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Charging while off | 🔴 | needs Samsung's charger mode in the boot image |
 | Audio | 🟢 | speaker through PulseAudio and the vendor audio HAL |
 | Microphone | 🟢 | recorded through the same HAL |
-| Bluetooth | 🔴 | `bluebinder` fails at boot |
+| Bluetooth | 🟢 | bluebinder and BlueZ on the vendor HAL; scans find nearby devices; pairing and audio not tested |
 | Sensors | 🔴 | `sensorfwd` fails at boot |
 | Camera | 🔴 | not started; the riskiest part |
 
@@ -75,14 +75,14 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Ra | interface | 🔴 | no compositor service yet; `phoc` is started by hand |
 | Eos | boot animation | 🔴 | not started |
 | Apollo | audio | 🟢 | PulseAudio on the vendor HAL; no volume keys or routing yet |
-| Janus | Bluetooth | 🔴 | not started |
+| Janus | Bluetooth | 🟡 | BlueZ controller up at boot with the phone's own address; no pairing UI yet |
 | Horus | camera and vision | 🔴 | not started |
 | Athena, Thoth, Hermes, Zeus | AI engine, voice, API, phone control | 🔴 | not started |
 | Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
 
 ### Known problems
 
-- `bluebinder`, `lxc-net` and `sensorfwd` fail at every boot; `lxc-android-notify` aborts.
+- `lxc-net` and `sensorfwd` fail at every boot; `lxc-android-notify` aborts.
 
 ## Why
 
@@ -162,7 +162,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 | Phone | Model | Chip | State |
 |---|---|---|---|
-| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi, charging and audio work; Bluetooth and camera not yet |
+| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi, charging, audio and Bluetooth work; camera not yet |
 
 Want another phone? Read [docs/porting.md](docs/porting.md) and open a device request issue. A phone
 needs an unlockable bootloader, Android 9 or newer, and published kernel source.
