@@ -18,7 +18,9 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 Halium 14 ships its APEXes as `.apex` files. Droidian's `lxc-android` only mounts flattened APEXes,
 so libhybris on the host could not find Android's bionic (`libc.so not found`). The rootfs now has
 `pantheon-apex.service`, which extracts each `apex_payload.img` once into `/var/lib/pantheon/apex`
-and mounts it read-only under `/android/apex` before the container starts.
+and mounts it read-only under `/android/apex`. It runs after the container starts, because
+`lxc-android`'s pre-start hook mounts a fresh tmpfs on `/apex` (a link to `/android/apex`), and it
+makes that tmpfs private so mounts made inside the container do not cover the payloads.
 
 ### vndservicemanager on a 32-bit vendor
 
