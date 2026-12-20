@@ -1,0 +1,9 @@
+[Unit]
+Description=PantheonOS: cap the battery charge (Thor)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/pantheon/charge-limit.sh
+
+[Install]
+WantedBy=multi-user.target
