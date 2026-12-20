@@ -39,3 +39,53 @@ setup() {
   conf="$D/overlay/etc/systemd/user/pulseaudio.service.d/20-pantheon-vendor-vndk.conf"
   grep -qx "Environment=HYBRIS_LD_LIBRARY_PATH=/vendor/lib/vndk:/vendor/lib:/system/lib:/odm/lib" "$conf"
 }
+
+@test "bluebinder gets the Bluetooth address from efs, where Android reads it" {
+  # ro.bt.bdaddr_path names it, but getprop returns nothing inside bluebinder's sandbox
+  s="$D/overlay/usr/bin/droid/droid-get-bt-address.sh"
+  [ -x "$s" ]
+  t="$(mktemp -d)"
+  printf 'BC:F7:30:D0:CA:23\n' >"$t/bt_addr"
+  BT_ADDR_FILE="$t/bt_addr" BT_BOARD_ADDRESS="$t/out/board-address" run "$s"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$t/out/board-address")" = "BC:F7:30:D0:CA:23" ]
+  printf 'garbage\n' >"$t/bt_addr"
+  rm "$t/out/board-address"
+  BT_ADDR_FILE="$t/bt_addr" BT_BOARD_ADDRESS="$t/out/board-address" run "$s"
+  [ "$status" -ne 0 ]
+  [ ! -e "$t/out/board-address" ]
+  rm -rf "$t"
+}
+
+@test "setup.sh makes the Bluetooth address script executable in the image" {
+  grep -q "chmod 755 /usr/bin/droid/droid-get-bt-address.sh" "$D/setup.sh"
+}
+
+@test "before bluebinder starts, it waits for the Bluetooth HAL and sets the HAL's address from efs" {
+  # Droidian's waitforservice matches wlbtd, which runs before the HAL, so bluebinder could not
+  # connect. At its first HCI open the HAL cannot read efs and falls back to this property, which
+  # it otherwise fills with a random address that does not survive a reboot.
+  # its own unit: bluebinder's DevicePolicy=strict would block /dev/null and lxc-attach
+  c="$D/overlay/etc/systemd/system/bluebinder.service.d/20-pantheon-bt-address.conf"
+  grep -qx "After=pantheon-bt-address.service" "$c"
+  grep -qx "Wants=pantheon-bt-address.service" "$c"
+  u="$D/overlay/etc/systemd/system/pantheon-bt-address.service"
+  grep -qx "ExecStart=/usr/lib/pantheon/f13/bt-address-prop.sh" "$u"
+  grep -qx "After=pantheon-apex.service lxc@android.service" "$u"
+  s="$D/overlay/usr/lib/pantheon/f13/bt-address-prop.sh"
+  t="$(mktemp -d)"
+  printf 'BC:F7:30:D0:CA:23\n' >"$t/bt_addr"
+  printf '#!/bin/sh\necho running\n' >"$t/running" && printf '#!/bin/sh\necho stopped\n' >"$t/stopped"
+  chmod +x "$t/running" "$t/stopped"
+  BT_ADDR_FILE="$t/bt_addr" GETPROP="$t/running" SETPROP="echo" run sh "$s"
+  [ "$status" -eq 0 ]
+  [ "$output" = "persist.service.bdroid.bdaddr BC:F7:30:D0:CA:23" ]
+  BT_ADDR_FILE="$t/bt_addr" GETPROP="$t/stopped" SETPROP="echo" BT_HAL_WAIT=1 run sh "$s"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"vendor.bluetooth-1-0"* ]]
+  printf 'x\n' >"$t/bt_addr"
+  BT_ADDR_FILE="$t/bt_addr" GETPROP="$t/running" SETPROP="echo" run sh "$s"
+  [ "$status" -ne 0 ]
+  rm -rf "$t"
+  grep -q "chmod 755 .*/usr/lib/pantheon/f13/bt-address-prop.sh" "$D/setup.sh"
+}

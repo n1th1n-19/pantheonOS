@@ -15,3 +15,6 @@ touch /usr/lib/droid-vendor-overlay/lib/libselinux_stubs.so
 # droid-modern module calls (a NULL pointer). jb2q is the module for these HALs; installing it
 # removes droid-modern and the adaptation metapackage that names it, and keeps the rest.
 apt-get install -y pulseaudio-modules-droid-jb2q
+
+# the Bluetooth address scripts; the overlay copy may lose its mode
+chmod 755 /usr/bin/droid/droid-get-bt-address.sh /usr/lib/pantheon/f13/bt-address-prop.sh

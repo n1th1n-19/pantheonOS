@@ -1,0 +1,11 @@
+[Unit]
+Description=PantheonOS: wait for the Bluetooth HAL and set its address from efs
+# getprop and setprop run in the container; Droidian's waitforservice matches wlbtd, which starts
+# before the HAL. A unit of its own, because bluebinder's DevicePolicy=strict blocks lxc-attach.
+After=pantheon-apex.service lxc@android.service
+Before=bluebinder.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/pantheon/f13/bt-address-prop.sh
