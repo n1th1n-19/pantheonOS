@@ -2,14 +2,15 @@
 # Osiris: builds PantheonOS's root filesystem (rootfs.img) with debos inside its official container,
 # which runs the build in a small KVM machine (no root or ARM emulation needed on the host).
 #
-# Usage: rootfs.sh --ssh-key PUBLIC_KEY [--device CODENAME] [--out DIR] [--dry-run]
+# Usage: rootfs.sh --ssh-key PUBLIC_KEY [--device CODENAME] [--debs DIR] [--out DIR] [--dry-run]
 #   --ssh-key  the owner's SSH public key, the only way to log in at first
 #   --device   add devices/CODENAME/rootfs (overlay/ and setup.sh) for that phone
+#   --debs     local .deb builds that replace installed packages (hephaestus/libhybris.sh output)
 #   --out      where rootfs.img goes (default ~/.cache/pantheon/osiris)
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-key="" device="" out="$HOME/.cache/pantheon/osiris" dry_run=0
+key="" device="" debs="" out="$HOME/.cache/pantheon/osiris" dry_run=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --ssh-key)
@@ -20,13 +21,17 @@ while [ $# -gt 0 ]; do
       device="${2:?--device needs a codename}"
       shift
       ;;
+    --debs)
+      debs="${2:?--debs needs a folder}"
+      shift
+      ;;
     --out)
       out="${2:?--out needs a folder}"
       shift
       ;;
     --dry-run) dry_run=1 ;;
     *)
-      sed -n '5,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+      sed -n '5,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
       exit 2
       ;;
   esac
@@ -54,6 +59,13 @@ if [ -n "$device" ]; then
   }
 fi
 
+if [ -n "$debs" ]; then
+  compgen -G "$debs/*.deb" >/dev/null || {
+    echo "osiris: no .deb files in $debs" >&2
+    exit 1
+  }
+fi
+
 lock="$here/sources.lock"
 IFS='|' read -r _ key_url key_sha <<<"$(grep '^droidian-bootstrap-key|' "$lock")"
 IFS='|' read -r _ image _ <<<"$(grep '^debos-image|' "$lock")"
@@ -69,6 +81,7 @@ recipe="$work/recipe"
 
 echo "osiris: recipe $here/rootfs/pantheon.yaml, debos $image"
 [ -z "$device_dir" ] || echo "osiris: phone files $device_dir"
+[ -z "$debs" ] || echo "osiris: local packages $debs"
 if [ "$dry_run" -eq 0 ]; then
   cp -R "$here/rootfs" "$recipe"
   mkdir -p "$recipe/key" "$out"
@@ -76,6 +89,9 @@ if [ "$dry_run" -eq 0 ]; then
   # debos needs both paths even without --device: an empty overlay and a setup step that does nothing
   mkdir -p "$recipe/device/overlay"
   printf '#!/bin/sh\n' >"$recipe/device/setup.sh"
+  # debos needs the folder even without --debs; local-debs.sh does nothing when it is empty
+  mkdir -p "$recipe/debs/var/cache/pantheon/debs"
+  [ -z "$debs" ] || cp "$debs"/*.deb "$recipe/debs/var/cache/pantheon/debs/"
   if [ -n "$device_dir" ]; then
     [ ! -d "$device_dir/overlay" ] || cp -R "$device_dir/overlay/." "$recipe/device/overlay/"
     [ ! -f "$device_dir/setup.sh" ] || cp "$device_dir/setup.sh" "$recipe/device/setup.sh"

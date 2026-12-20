@@ -1,0 +1,3 @@
+# hephaestus/libhybris.sh inputs, pinned: name|location|commit or digest
+libhybris-source|https://github.com/droidian/libhybris|9cfe3f583156881f5971b158011a197ca5a0f6df
+build-image|docker.io/library/debian@sha256:a6a49c76a9f57125e5351d1fabd20e68b6ee5a0d4a2346dc95e793f240f081c9|trixie

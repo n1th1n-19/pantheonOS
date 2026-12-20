@@ -50,8 +50,15 @@ export DEB_BUILD_MAINT_OPTIONS=hardening=-stackprotectorstrong abi=-lfs,-time64
 ```
 
 With the rebuilt packages, host `getprop` returns values and the hwcomposer backend starts. arm64
-builds are not affected (their `off_t` and `time_t` are already 64-bit). The image does not carry
-this fix yet; it needs a package build step in Hephaestus or a fix in Droidian's packaging.
+builds are not affected (their `off_t` and `time_t` are already 64-bit). Reported as
+[droidian/libhybris#4](https://github.com/droidian/libhybris/issues/4). Until Droidian ships a fix,
+build the packages and put them in the image:
+
+```sh
+hephaestus/libhybris.sh                     # needs qemu-user-static; writes ~/.cache/pantheon/hephaestus/libhybris
+osiris/rootfs.sh --ssh-key ~/.ssh/pantheon_ed25519.pub --device f13 \
+  --debs ~/.cache/pantheon/hephaestus/libhybris
+```
 
 How it was found, for the next porter: `strace` showed a busy loop on `clock_gettime` right after
 `property_info` was opened, checked and closed without an `mmap`. A small program that loads
@@ -61,5 +68,4 @@ the compositor, where gdb can break on addresses inside bionic (libc base plus t
 
 ## Next
 
-1. Make the libhybris rebuild part of the image build, and report the ABI problem to Droidian.
-2. Touch (libinput on the touchscreen event device), then charging, audio, Bluetooth, camera.
+1. Touch (libinput on the touchscreen event device), then charging, audio, Bluetooth, camera.
