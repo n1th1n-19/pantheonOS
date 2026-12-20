@@ -10,7 +10,8 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 | Wi-Fi | works | needs `wpasupplicant`; connect on `wlan0` explicitly (`nmcli device wifi connect SSID ifname wlan0`), the phone also has `swlan0` and `p2p0` |
 | Display | works | `phoc` on the wlroots hwcomposer backend drives the 1080x2408 panel at 60 Hz (GLES 3.2 on the Mali-G52); `weston-simple-shm` shows its pattern on the screen |
 | Touch | works with a kernel patch | Himax HX83112F on `/dev/input/event5`; libinput in `phoc` picks it up. See below |
-| Charging, audio, mic, Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
+| Charging | works, capped at 80 % | the kernel charges on its own over USB; `pantheon-charge-limit.service` sets the cap at boot. See below |
+| Audio, mic, Bluetooth, camera | not started | `bluebinder`, `lxc-net` and `sensorfwd` units fail at boot |
 
 ## Findings
 
@@ -90,6 +91,23 @@ suspended (state 1) before the resume reloads anything.
 kernel: the driver follows the framebuffer blank events, so touch comes back after every panel
 power-on with any compositor. Atlas applies a phone's `kernel/patches/*.patch` in name order.
 
+### Charging and the charge cap
+
+Samsung's battery driver charges over USB with nothing from userspace. A phone that stays plugged
+in would sit at 100 %, so Thor caps it: `pantheon-charge-limit.service` runs
+`/usr/lib/pantheon/charge-limit.sh` at every boot, because the kernel forgets the cap at reboot.
+It reads `LIMIT` (default 80) and `KNOB` from `/etc/pantheon/charge-limit.conf`; without `KNOB`
+it writes the standard `charge_control_end_threshold`.
+
+The F13's overlay sets `KNOB` to `/sys/class/power_supply/battery/batt_full_capacity`, the knob
+behind One UI's "protect battery". At the limit the driver stops charging and USB keeps powering
+the phone; charging starts again 2 % below the limit. Writing `80 HIGHSOC` instead would turn off
+the charger input and run the phone from the battery.
+
+Holding the power key powers the phone off, and Samsung's kernel turns that into a reboot while USB
+is connected (`sec_power_off: charger connected or power off failed(0), reboot!`). Charging with
+the phone off needs Samsung's charger mode in the boot image (Eos and Thor, later).
+
 ## Next
 
-1. Charging, then audio, Bluetooth, camera.
+1. Audio, then Bluetooth, camera.
