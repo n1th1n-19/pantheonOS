@@ -79,3 +79,10 @@ teardown() { rm -rf "$TMP"; }
   grep -q "source: debs" "$y"
   grep -q "script: local-debs.sh" "$y"
 }
+
+@test "a short press of the power key does nothing and a long press powers off" {
+  # logind's default powers off on a short press, which a phone gets by accident all the time
+  conf="$REPO/osiris/rootfs/overlay/etc/systemd/logind.conf.d/50-pantheon-power-key.conf"
+  grep -qx "HandlePowerKey=ignore" "$conf"
+  grep -qx "HandlePowerKeyLongPress=poweroff" "$conf"
+}
