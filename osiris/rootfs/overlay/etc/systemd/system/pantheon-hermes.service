@@ -1,0 +1,19 @@
+[Unit]
+Description=Hermes: API gateway with tokens in front of Athena
+Documentation=https://github.com/n1th1n-19/pantheonOS/blob/main/docs/hermes.md
+ConditionPathExists=/usr/bin/hermes
+After=pantheon-athena.service
+Wants=pantheon-athena.service
+
+[Service]
+# 127.0.0.1 until the owner opens it to the LAN with LISTEN=0.0.0.0:8081 in hermes.conf
+Environment=LISTEN=127.0.0.1:8081
+EnvironmentFile=-/etc/pantheon/hermes.conf
+ExecStart=/usr/bin/hermes serve --listen ${LISTEN}
+LoadCredential=tokens:/etc/pantheon/hermes-tokens
+DynamicUser=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

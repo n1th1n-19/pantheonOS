@@ -24,7 +24,8 @@ gets 401, and a model too big for free memory is refused.
 | 1. Athena build | works | `athena/build.sh` makes `pantheon-athena_13569_arm64.deb` in about 8 minutes; installed with `dpkg -i` on the phone |
 | 2. Athena service | works | `pantheon-athena.service` starts at boot; the first request loads the model (8.5 s to the first answer), five idle minutes unload it |
 | 3. Mimir downloads | works | `mimir pull` fetched LFM2.5 1.2B on the phone (663 MiB, about 5 minutes), resumed after an interrupted first try, and Athena served it after the restart |
-| 4 and 5 | not started | |
+| 4. Hermes | works | all three pass criteria, from the laptop over Wi-Fi; see [hermes.md](hermes.md) |
+| 5 | not started | |
 
 Athena on Debian, measured with `llama-bench` (Qwen3.5 0.8B Q4_0, 8 threads, 2 runs): prompt
 60.5 tokens/s, generation 12.8 tokens/s, the same as under Android (60 and 11.7). `llama-server`
@@ -40,6 +41,15 @@ Athena's router reads the models folder only when it starts; llama.cpp reloads i
 its own Hugging Face downloads. `mimir pull` therefore restarts `pantheon-athena.service`, which
 unloads a model that was loaded. `mimir` is not in the image yet (like `horus`); it was copied to
 `/usr/local/bin` on the phone for this test.
+
+Hermes checked on the phone after a reboot: the service started with Athena and used under 1 MB.
+From the laptop over Wi-Fi (with `LISTEN=0.0.0.0:8081` set for the test, then removed):
+
+- no token and a wrong token got 401;
+- `lfm2.5-1.2b` answered "Madrid" at 12.1 tokens/s, and a streamed answer came through in 33
+  chunks;
+- with 800 MiB held by another process, `granite-4.2-3b` (2643 MiB needed, 2319 MiB available) got
+  503 `insufficient_memory`, while `qwen3.5-0.8b` was still served.
 
 The build turns OpenMP off: the cross toolchain's `libgomp` cannot be linked statically, and
 ggml's own thread pool gave the speeds above.
