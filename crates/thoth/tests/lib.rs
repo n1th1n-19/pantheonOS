@@ -1,0 +1,82 @@
+use thoth::{Config, Endpointer, Turn, answer, chat_body, spoken};
+
+#[test]
+fn a_pause_after_speech_ends_the_turn() {
+    let mut e = Endpointer::new(100);
+    for _ in 0..10 {
+        assert_eq!(e.push(true), Turn::Listening);
+    }
+    for _ in 0..7 {
+        assert_eq!(e.push(false), Turn::Listening);
+    }
+    assert_eq!(e.push(false), Turn::Done);
+}
+
+#[test]
+fn a_short_pause_mid_sentence_keeps_listening() {
+    let mut e = Endpointer::new(100);
+    e.push(true);
+    for _ in 0..5 {
+        e.push(false);
+    }
+    assert_eq!(e.push(true), Turn::Listening);
+    for _ in 0..7 {
+        assert_eq!(e.push(false), Turn::Listening);
+    }
+}
+
+#[test]
+fn silence_after_the_wake_phrase_gives_up() {
+    let mut e = Endpointer::new(100);
+    for _ in 0..49 {
+        assert_eq!(e.push(false), Turn::Listening);
+    }
+    assert_eq!(e.push(false), Turn::NothingSaid);
+}
+
+#[test]
+fn endless_speech_is_cut_at_fifteen_seconds() {
+    let mut e = Endpointer::new(100);
+    for _ in 0..149 {
+        assert_eq!(e.push(true), Turn::Listening);
+    }
+    assert_eq!(e.push(true), Turn::Done);
+}
+
+#[test]
+fn asks_hermes_for_a_short_spoken_answer() {
+    let b = chat_body("qwen3.5-0.8b", "what is the capital of Spain");
+    assert_eq!(b["model"], "qwen3.5-0.8b");
+    assert_eq!(b["stream"], false);
+    assert_eq!(b["messages"][0]["role"], "system");
+    assert_eq!(b["messages"][1]["role"], "user");
+    assert_eq!(b["messages"][1]["content"], "what is the capital of Spain");
+}
+
+#[test]
+fn reads_the_answer_and_drops_thinking() {
+    let body = br#"{"choices":[{"message":{"role":"assistant","content":"<think>easy</think>\n\nMadrid."}}]}"#;
+    assert_eq!(answer(body).as_deref(), Some("Madrid."));
+    assert_eq!(answer(b"not json"), None);
+    assert_eq!(answer(br#"{"choices":[]}"#), None);
+}
+
+#[test]
+fn markdown_is_not_read_aloud() {
+    assert_eq!(
+        spoken("**Madrid** is the `capital`.\n# Note\n- one"),
+        "Madrid is the capital.\nNote\none"
+    );
+}
+
+#[test]
+fn config_has_generic_defaults_and_reads_key_values() {
+    let d = Config::parse("");
+    assert_eq!(d.source, "@DEFAULT_SOURCE@");
+    assert_eq!(d.sink, "@DEFAULT_SINK@");
+    assert_eq!(d.hermes, "http://127.0.0.1:8081");
+    let c = Config::parse("# f13\nSOURCE=source.droid\nSINK=sink.primary-out\nMODEL=lfm2.5-1.2b\n");
+    assert_eq!(c.source, "source.droid");
+    assert_eq!(c.sink, "sink.primary-out");
+    assert_eq!(c.model, "lfm2.5-1.2b");
+}

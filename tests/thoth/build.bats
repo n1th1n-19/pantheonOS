@@ -43,9 +43,20 @@ teardown() { rm -rf "$T"; }
   [[ "$output" == *"/out/lib"* ]]
 }
 
+@test "dry run builds the thoth daemon for arm64, fully static, against those libraries" {
+  run "$SCRIPT" --out "$T/out" --dry-run
+  [ "$status" -eq 0 ]
+  # Debian's own rustc (1.85) is older than the workspace needs
+  [[ "$output" == *"docker.io/library/rust:1.100.1-slim-trixie"* ]]
+  [[ "$output" == *"rustup target add aarch64-unknown-linux-gnu"* ]]
+  [[ "$output" == *"SHERPA_ONNX_LIB_DIR=/out/lib"* ]]
+  [[ "$output" == *"-C target-feature=+crt-static"* ]]
+  [[ "$output" == *"-p thoth --features engine --target aarch64-unknown-linux-gnu"* ]]
+}
+
 @test "packages the programs as an arm64 deb under /usr/lib/pantheon/thoth" {
   mkdir -p "$T/bin"
-  for p in sherpa-onnx-offline sherpa-onnx-offline-tts sherpa-onnx-keyword-spotter; do printf '%s' "$p" >"$T/bin/$p"; done
+  for p in sherpa-onnx-offline sherpa-onnx-offline-tts sherpa-onnx-keyword-spotter thoth; do printf '%s' "$p" >"$T/bin/$p"; done
   tag="$(cut -d'|' -f2 "$REPO/thoth/sherpa.lock")"
   PANTHEON_PACKAGE_ONLY="$T/bin" run "$SCRIPT" --out "$T/out"
   [ "$status" -eq 0 ]
@@ -58,6 +69,7 @@ teardown() { rm -rf "$T"; }
   for p in sherpa-onnx-offline sherpa-onnx-offline-tts sherpa-onnx-keyword-spotter; do
     grep -Eq "^-rwxr-xr-x .* \./usr/lib/pantheon/thoth/$p$" "$T/x/list"
   done
+  grep -Eq "^-rwxr-xr-x .* \./usr/bin/thoth$" "$T/x/list"
 }
 
 @test "refuses unknown options" {
