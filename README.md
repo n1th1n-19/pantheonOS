@@ -76,7 +76,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Eos | boot animation | 🔴 | not started |
 | Apollo | audio | 🟢 | PulseAudio on the vendor HAL; no volume keys or routing yet |
 | Janus | Bluetooth | 🟡 | BlueZ controller up at boot with the phone's own address; no pairing UI yet |
-| Horus | camera and vision | 🔴 | camera frames work through GStreamer; Horus itself not started |
+| Horus | camera and vision | 🟡 | `horus photo` takes upright photos from the front and back cameras; vision not started ([docs/horus.md](docs/horus.md)) |
 | Athena, Thoth, Hermes, Zeus | AI engine, voice, API, phone control | 🔴 | not started |
 | Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
 
