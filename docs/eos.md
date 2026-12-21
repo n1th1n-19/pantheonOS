@@ -22,6 +22,27 @@ The first frame Eos draws is the same picture as `eos still`, the logo without t
 that picture in `up_param` as `logo.jpg` hides the handover. Until that is done, the Samsung logo
 shows for the first 35 s.
 
+## The bootloader logo (Samsung phones)
+
+`up_param` is a tar of JPEGs that the bootloader shows. `osiris/up-param.sh` builds a new one from
+a verified Isis backup:
+
+- `logo.jpg` becomes `eos still` at the original size;
+- `booting_warning.jpg` becomes black at the original size;
+- every other file stays byte for byte, in the same order, with the same GNU tar format, owner
+  (`dpi`, 1000) and mode (0444), padded with zeros to the partition size;
+- JPEGs are baseline, three-channel and without metadata, like Samsung's own.
+
+```sh
+cargo build --release -p eos
+PANTHEON_EOS=target/release/eos osiris/up-param.sh ~/pantheon-backups/<serial>-<date>
+```
+
+It writes `AP_up_param.tar` and `AP_up_param_rollback.tar` (the backup itself) and prints the
+`odin4` command for each. It never flashes. `up_param` is a bootloader partition: a wrong image
+can stop the phone from booting, and only download mode with the rollback tar fixes it. Flash it
+only with the owner's go-ahead, and keep the rollback tar.
+
 ## Service
 
 `pantheon-eos.service` waits for a running hwcomposer service
@@ -50,7 +71,6 @@ Font License 1.1) by `crates/eos/assets/word.sh`, so the phone needs no font eng
 
 ## Not done yet
 
-- `logo.jpg` and the bootloader warning in `up_param`: a separate step, because `up_param` is a
-  bootloader partition. It needs a verified backup and the owner's go-ahead.
+- Flashing the new `up_param` on the F13.
 - Stopping Eos when Ra starts. Ra does not exist yet, so the splash stays on screen.
 - Shutdown and charging screens.
