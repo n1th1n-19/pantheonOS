@@ -139,3 +139,9 @@ FAKE
 @test "the owner is in the video group, so camera clients run without root" {
   grep -q -- "--groups sudo,audio,video pantheon" "$REPO/osiris/rootfs/setup.sh"
 }
+
+@test "Asclepius is executable and on PATH as asclepius" {
+  s="$REPO/osiris/rootfs/setup.sh"
+  grep -q 'chmod 755 /usr/lib/pantheon/asclepius/\*.sh' "$s"
+  grep -q 'ln -sf /usr/lib/pantheon/asclepius/asclepius.sh /usr/bin/asclepius' "$s"
+}

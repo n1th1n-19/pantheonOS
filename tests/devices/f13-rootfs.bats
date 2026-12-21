@@ -110,3 +110,11 @@ setup() {
 @test "setup.sh makes pantheon-camera-env executable in the image" {
   grep -q '/usr/bin/pantheon-camera-env' "$D/setup.sh"
 }
+
+@test "Asclepius knows the F13's touch panel, audio devices and cameras" {
+  c="$D/overlay/etc/pantheon/asclepius.conf"
+  grep -qx 'TOUCH_NAME=sec_touchscreen' "$c"
+  grep -qx 'AUDIO_SINK=sink.primary-out' "$c"
+  grep -qx 'AUDIO_SOURCE=source.droid' "$c"
+  grep -qx 'CAMERAS="0 1"' "$c"
+}
