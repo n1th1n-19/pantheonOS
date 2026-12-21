@@ -25,7 +25,7 @@ gets 401, and a model too big for free memory is refused.
 | 2. Athena service | works | `pantheon-athena.service` starts at boot; the first request loads the model (8.5 s to the first answer), five idle minutes unload it |
 | 3. Mimir downloads | works | `mimir pull` fetched LFM2.5 1.2B on the phone (663 MiB, about 5 minutes), resumed after an interrupted first try, and Athena served it after the restart |
 | 4. Hermes | works | all three pass criteria, from the laptop over Wi-Fi; see [hermes.md](hermes.md) |
-| 5 | not started | |
+| 5. Thoth build | works | `thoth/build.sh` makes `pantheon-thoth_1.13.8_arm64.deb`; speech to text, text to speech and the wake phrase all run faster than real time on the phone ([thoth.md](thoth.md)) |
 
 Athena on Debian, measured with `llama-bench` (Qwen3.5 0.8B Q4_0, 8 threads, 2 runs): prompt
 60.5 tokens/s, generation 12.8 tokens/s, the same as under Android (60 and 11.7). `llama-server`
