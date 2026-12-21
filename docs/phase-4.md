@@ -1,0 +1,59 @@
+# Phase 4: the AI stack on the F13
+
+Phase 3 left a phone where every part passes Asclepius and about 3.1 GB of memory is free at idle.
+Phase 4 runs language models on it and serves them to the phone and to paired PCs.
+
+Pass criteria from the [roadmap](roadmap.md): the API answers from a PC, a request without a token
+gets 401, and a model too big for free memory is refused.
+
+## What is already known
+
+- The Exynos 850's Cortex-A55 cores (r0p1) have no dot-product instructions, so llama.cpp's dotprod
+  and KleidiAI kernels do not apply. One build for `armv8.2-a+fp16` is enough; Metis does not need to
+  pick between builds on this phone.
+- Speeds measured under stock Android ([models.md](models.md)): 1 to 1.2B models at about 11 tokens
+  per second, 2B at 5, 3B at 4, all on 8 threads.
+- Mimir already has the catalog with pinned hashes and the fit check (`mimir check`).
+- The root filesystem is armhf; the kernel is arm64 and `dpkg` already accepts arm64 packages.
+  Nothing arm64 is installed yet, not even the C library.
+
+## Status (2026-12-21)
+
+| Step | State | Notes |
+|---|---|---|
+| 1. Athena build | works | `athena/build.sh` makes `pantheon-athena_13569_arm64.deb` in about 8 minutes; installed with `dpkg -i` on the phone |
+| 2 to 5 | not started | |
+
+Athena on Debian, measured with `llama-bench` (Qwen3.5 0.8B Q4_0, 8 threads, 2 runs): prompt
+60.5 tokens/s, generation 12.8 tokens/s, the same as under Android (60 and 11.7). `llama-server`
+was ready 6 s after start, answered a chat request at 12.6 tokens/s and used 1.3 GB.
+
+The build turns OpenMP off: the cross toolchain's `libgomp` cannot be linked statically, and
+ggml's own thread pool gave the speeds above.
+
+## Steps
+
+One step per pull request, each checked on the phone before the next.
+
+1. **Athena build.** `athena/build.sh` cross-builds `llama-server` for arm64 in a `debian:trixie`
+   container (`crossbuild-essential-arm64`) at the commit pinned in `athena/llama.lock`, statically
+   linked so the armhf system needs no arm64 libraries, and packages it as
+   `pantheon-athena_<version>_arm64.deb` (`/usr/lib/pantheon/athena/llama-server`). Check: a catalog
+   model answers on the phone, and the speed matches the Android figures.
+2. **Athena service.** A systemd unit runs `llama-server` in router mode as its own user, bound to
+   127.0.0.1, with models under `/var/lib/pantheon/models` and one model loaded at a time. Check: the
+   unit starts at boot and loads a model on the first request.
+3. **Mimir downloads.** `mimir pull ID` downloads the pinned file, resumes a broken download,
+   verifies the SHA-256, and stores it where Athena reads models. Check: `mimir pull qwen3.5-0.8b` on
+   the phone.
+4. **Hermes.** A Rust (axum) gateway in front of Athena with an OpenAI-style API
+   (`/v1/chat/completions`, `/v1/models`): bearer tokens from a root-owned file, 401 without one,
+   and a Mimir fit check before a model loads, refused with an error that says how much memory it
+   needs. Listens on the LAN only when enabled. Check: the three pass criteria, from the laptop.
+5. **Thoth, Metis and Apis core.** Voice (sherpa-onnx), the benchmark that picks thread counts, and
+   the first Apis methods get their own plan once Hermes works.
+
+## Not in this phase
+
+TLS and QR pairing for Hermes (phase 5, with Anubis), tool calling through Zeus, cloud models, the
+Ra interface.
