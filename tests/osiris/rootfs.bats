@@ -145,3 +145,7 @@ FAKE
   grep -q 'chmod 755 /usr/lib/pantheon/asclepius/\*.sh' "$s"
   grep -q 'ln -sf /usr/lib/pantheon/asclepius/asclepius.sh /usr/bin/asclepius' "$s"
 }
+
+@test "the recipe installs curl, which mimir pull downloads models with" {
+  grep -qx "      - curl" "$REPO/osiris/rootfs/pantheon.yaml"
+}

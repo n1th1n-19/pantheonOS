@@ -23,7 +23,8 @@ gets 401, and a model too big for free memory is refused.
 |---|---|---|
 | 1. Athena build | works | `athena/build.sh` makes `pantheon-athena_13569_arm64.deb` in about 8 minutes; installed with `dpkg -i` on the phone |
 | 2. Athena service | works | `pantheon-athena.service` starts at boot; the first request loads the model (8.5 s to the first answer), five idle minutes unload it |
-| 3 to 5 | not started | |
+| 3. Mimir downloads | works | `mimir pull` fetched LFM2.5 1.2B on the phone (663 MiB, about 5 minutes), resumed after an interrupted first try, and Athena served it after the restart |
+| 4 and 5 | not started | |
 
 Athena on Debian, measured with `llama-bench` (Qwen3.5 0.8B Q4_0, 8 threads, 2 runs): prompt
 60.5 tokens/s, generation 12.8 tokens/s, the same as under Android (60 and 11.7). `llama-server`
@@ -34,6 +35,11 @@ models in `/userdata/pantheon/models` (the root filesystem has 3 GB free, userda
 router itself uses 10 MB; it starts one child server per loaded model. With Qwen3.5 0.8B loaded
 the child used 1.3 GB, and after the idle timeout it fell to 140 MB and used memory went back from
 1372 to 739 MiB.
+
+Athena's router reads the models folder only when it starts; llama.cpp reloads its list only after
+its own Hugging Face downloads. `mimir pull` therefore restarts `pantheon-athena.service`, which
+unloads a model that was loaded. `mimir` is not in the image yet (like `horus`); it was copied to
+`/usr/local/bin` on the phone for this test.
 
 The build turns OpenMP off: the cross toolchain's `libgomp` cannot be linked statically, and
 ggml's own thread pool gave the speeds above.
