@@ -3,7 +3,7 @@
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -67,15 +67,61 @@ impl Model {
     }
 }
 
+/// What a voice model does for Thoth; also the folder it goes in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VoiceJob {
+    Wake,
+    Stt,
+    Tts,
+    Vad,
+}
+
+impl VoiceJob {
+    pub fn folder(self) -> &'static str {
+        match self {
+            VoiceJob::Wake => "wake",
+            VoiceJob::Stt => "stt",
+            VoiceJob::Tts => "tts",
+            VoiceJob::Vad => "vad",
+        }
+    }
+}
+
+/// A speech model for Thoth: one file or one `.tar.bz2` archive, pinned by its SHA-256 (sherpa-onnx
+/// publishes them as GitHub release files, which have no commit to pin).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Voice {
+    pub id: String,
+    pub name: String,
+    pub job: VoiceJob,
+    pub url: String,
+    pub bytes: u64,
+    pub sha256: String,
+    pub license: String,
+    /// Name in the job's folder = path in the archive (or the downloaded file's own name).
+    pub place: BTreeMap<String, String>,
+}
+
+impl Voice {
+    fn download_name(&self) -> &str {
+        self.url.rsplit('/').next().unwrap_or(&self.url)
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct RawCatalog {
     #[serde(default)]
     model: Vec<Model>,
+    #[serde(default)]
+    voice: Vec<Voice>,
 }
 
 #[derive(Debug)]
 pub struct Catalog {
     pub models: Vec<Model>,
+    pub voices: Vec<Voice>,
 }
 
 #[derive(Debug)]
@@ -142,7 +188,48 @@ impl Catalog {
                 return Err(invalid("sha256", "of mmproj must be 64 hex characters"));
             }
         }
-        Ok(Catalog { models: raw.model })
+        for v in &raw.voice {
+            if !seen.insert(v.id.clone()) {
+                return Err(CatalogError::DuplicateId(v.id.clone()));
+            }
+            let invalid = |field: &'static str, reason: &str| CatalogError::Invalid {
+                id: v.id.clone(),
+                field,
+                reason: reason.to_string(),
+            };
+            if !is_hex(&v.sha256, 64) {
+                return Err(invalid("sha256", "must be 64 hex characters"));
+            }
+            if !v.url.starts_with("https://") {
+                return Err(invalid("url", "must be https"));
+            }
+            if v.bytes == 0 {
+                return Err(invalid("bytes", "must be greater than 0"));
+            }
+            if v.license.trim().is_empty() {
+                return Err(invalid("license", "must be set"));
+            }
+            if v.place.is_empty() {
+                return Err(invalid("place", "must name at least one file"));
+            }
+            for (to, from) in &v.place {
+                if to.is_empty() || to.contains('/') || to.starts_with('.') {
+                    return Err(invalid("place", "names must be plain file names"));
+                }
+                let from = Path::new(from);
+                if from.is_absolute()
+                    || from
+                        .components()
+                        .any(|c| matches!(c, std::path::Component::ParentDir))
+                {
+                    return Err(invalid("place", "sources must stay inside the download"));
+                }
+            }
+        }
+        Ok(Catalog {
+            models: raw.model,
+            voices: raw.voice,
+        })
     }
 
     /// The catalog shipped with PantheonOS.
@@ -152,6 +239,10 @@ impl Catalog {
 
     pub fn get(&self, id: &str) -> Option<&Model> {
         self.models.iter().find(|m| m.id == id)
+    }
+
+    pub fn voice(&self, id: &str) -> Option<&Voice> {
+        self.voices.iter().find(|v| v.id == id)
     }
 }
 
@@ -229,6 +320,8 @@ pub enum PullError {
     Download(String),
     /// The downloaded file does not match the catalog; it was deleted.
     HashMismatch(String),
+    /// A voice archive could not be unpacked or lacks a file the catalog places.
+    Unpack(String),
     Io(std::io::Error),
 }
 
@@ -239,6 +332,7 @@ impl fmt::Display for PullError {
             PullError::HashMismatch(file) => {
                 write!(f, "{file} does not match the catalog hash; deleted it")
             }
+            PullError::Unpack(e) => write!(f, "{e}"),
             PullError::Io(e) => write!(f, "{e}"),
         }
     }
@@ -284,5 +378,72 @@ pub fn pull(model: &Model, dir: &Path, downloader: &[String]) -> Result<PathBuf,
         }
         std::fs::rename(&part, &path)?;
     }
+    Ok(dest)
+}
+
+/// Downloads a voice model into `dir/<job>/` and places the files the catalog names there. The
+/// download is checked against the catalog hash before anything is unpacked; a `.mimir-<id>` file
+/// records the hash so that a second pull with everything in place downloads nothing.
+pub fn pull_voice(voice: &Voice, dir: &Path, downloader: &[String]) -> Result<PathBuf, PullError> {
+    let Some((program, args)) = downloader.split_first() else {
+        return Err(PullError::Download("no downloader".into()));
+    };
+    let dest = dir.join(voice.job.folder());
+    std::fs::create_dir_all(&dest)?;
+    let marker = dest.join(format!(".mimir-{}", voice.id));
+    let done = std::fs::read_to_string(&marker).is_ok_and(|s| s.trim() == voice.sha256)
+        && voice.place.keys().all(|to| dest.join(to).exists());
+    if done {
+        return Ok(dest);
+    }
+    // the partial download stays here for curl to resume
+    let work = dest.join(format!(".mimir-{}.work", voice.id));
+    std::fs::create_dir_all(&work)?;
+    let name = voice.download_name();
+    let part = work.join(format!("{name}.part"));
+    let status = Command::new(program)
+        .args(args)
+        .arg(&part)
+        .arg(&voice.url)
+        .status()
+        .map_err(|e| PullError::Download(format!("{program}: {e}")))?;
+    if !status.success() {
+        return Err(PullError::Download(format!(
+            "{name}: {program} exited with {status}"
+        )));
+    }
+    if !verify_file(&part, &voice.sha256)? {
+        std::fs::remove_file(&part)?;
+        return Err(PullError::HashMismatch(name.to_string()));
+    }
+    let file = work.join(name);
+    std::fs::rename(&part, &file)?;
+    let root = if name.ends_with(".tar.bz2") {
+        let x = work.join("unpacked");
+        std::fs::create_dir_all(&x)?;
+        let ok = Command::new("tar")
+            .arg("xjf")
+            .arg(&file)
+            .arg("-C")
+            .arg(&x)
+            .status()
+            .map_err(|e| PullError::Unpack(format!("tar: {e}")))?;
+        if !ok.success() {
+            return Err(PullError::Unpack(format!("tar could not unpack {name}")));
+        }
+        x
+    } else {
+        work.clone()
+    };
+    for (to, from) in &voice.place {
+        let target = dest.join(to);
+        if target.is_dir() {
+            std::fs::remove_dir_all(&target)?;
+        }
+        std::fs::rename(root.join(from), &target)
+            .map_err(|e| PullError::Unpack(format!("{from} from {name}: {e}")))?;
+    }
+    std::fs::remove_dir_all(&work)?;
+    std::fs::write(&marker, &voice.sha256)?;
     Ok(dest)
 }

@@ -13,6 +13,10 @@ pub struct Config {
     pub hermes: String,
     pub model: String,
     pub models: String,
+    /// Keyword spotter phrase in the wake model's BPE pieces, with boost and threshold.
+    pub wake: String,
+    /// Speaker number in the voice model.
+    pub speaker: i32,
 }
 
 impl Config {
@@ -23,6 +27,11 @@ impl Config {
             hermes: "http://127.0.0.1:8081".into(),
             model: "qwen3.5-0.8b".into(),
             models: "/userdata/pantheon/voice".into(),
+            // "HEY PANTHEON" in kws-gigaspeech-3.3m's pieces; at the default boost and threshold
+            // it was not detected on the F13
+            wake: "▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON".into(),
+            // the clearest of LibriTTS-R speakers 0, 10, 50 and 100 in a speech to text round trip
+            speaker: 100,
         };
         for line in text.lines().map(str::trim) {
             let Some((k, v)) = line.split_once('=') else {
@@ -35,6 +44,8 @@ impl Config {
                 "HERMES" => c.hermes = v,
                 "MODEL" => c.model = v,
                 "MODELS" => c.models = v,
+                "WAKE" => c.wake = v,
+                "SPEAKER" => c.speaker = v.parse().unwrap_or(c.speaker),
                 _ => {}
             }
         }

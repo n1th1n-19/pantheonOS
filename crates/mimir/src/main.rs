@@ -1,6 +1,6 @@
 //! `mimir`: list catalog models, check whether one fits in memory, download and verify files.
 
-use mimir::{Cache, Catalog, DOWNLOADER, check_fit, mem_available, pull, verify_file};
+use mimir::{Cache, Catalog, DOWNLOADER, check_fit, mem_available, pull, pull_voice, verify_file};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -13,6 +13,8 @@ const USAGE: &str = "usage:
 
 /// Where Athena's router looks for models (pantheon-athena.service).
 const MODELS_DIR: &str = "/userdata/pantheon/models";
+/// Where Thoth reads its speech models (pantheon-thoth.service).
+const VOICE_DIR: &str = "/userdata/pantheon/voice";
 
 fn mib(bytes: u64) -> u64 {
     bytes >> 20
@@ -32,22 +34,33 @@ fn main() -> ExitCode {
         Some("list") => {
             for m in &catalog.models {
                 println!(
-                    "{:<16} {:<7} {:>6} MiB  {}",
+                    "{:<24} {:<7} {:>6} MiB  {}",
                     m.id,
                     format!("{:?}", m.job).to_lowercase(),
                     mib(m.bytes),
                     m.license
                 );
             }
+            for v in &catalog.voices {
+                println!(
+                    "{:<24} {:<7} {:>6} MiB  {}",
+                    v.id,
+                    v.job.folder(),
+                    mib(v.bytes),
+                    v.license
+                );
+            }
             ExitCode::SUCCESS
         }
-        Some("url") => match args.get(1).and_then(|id| model(id)) {
-            Some(m) => {
-                println!("{}", m.url());
-                ExitCode::SUCCESS
+        Some("url") => {
+            let id = args.get(1).map(String::as_str).unwrap_or_default();
+            match (model(id), catalog.voice(id)) {
+                (Some(m), _) => println!("{}", m.url()),
+                (None, Some(v)) => println!("{}", v.url),
+                (None, None) => return usage_error("unknown model"),
             }
-            None => usage_error("unknown model"),
-        },
+            ExitCode::SUCCESS
+        }
         Some("verify") => {
             let (Some(m), Some(file)) = (args.get(1).and_then(|id| model(id)), args.get(2)) else {
                 return usage_error("verify needs a known model id and a file");
@@ -63,6 +76,26 @@ fn main() -> ExitCode {
                 }
                 Err(e) => {
                     eprintln!("mimir: cannot read {file}: {e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        Some("pull") if args.get(1).and_then(|id| catalog.voice(id)).is_some() => {
+            let v = catalog.voice(&args[1]).expect("checked by the guard");
+            let dir = match args.get(2..).unwrap_or_default() {
+                [] => VOICE_DIR,
+                [flag, d] if flag == "--dir" => d.as_str(),
+                _ => return usage_error("bad option"),
+            };
+            println!("{}: {} MiB, license {}", v.id, mib(v.bytes), v.license);
+            let downloader: Vec<String> = DOWNLOADER.iter().map(|s| s.to_string()).collect();
+            match pull_voice(v, Path::new(dir), &downloader) {
+                Ok(dest) => {
+                    println!("{}: OK in {}", v.id, dest.display());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("mimir: {}: {e}", v.id);
                     ExitCode::from(1)
                 }
             }

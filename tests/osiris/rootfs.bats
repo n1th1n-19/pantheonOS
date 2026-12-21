@@ -153,3 +153,7 @@ FAKE
 @test "lxc-net is masked: the Android container uses the host network and kernels lack bridges" {
   grep -qx 'systemctl mask lxc-net.service' "$REPO/osiris/rootfs/setup.sh"
 }
+
+@test "the recipe installs bzip2, which mimir pull unpacks voice models with" {
+  grep -qx "      - bzip2" "$REPO/osiris/rootfs/pantheon.yaml"
+}
