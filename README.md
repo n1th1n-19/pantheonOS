@@ -59,7 +59,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Microphone | 🟢 | recorded through the same HAL |
 | Bluetooth | 🟢 | bluebinder and BlueZ on the vendor HAL; scans find nearby devices; pairing and audio not tested |
 | Sensors | 🔴 | `sensorfwd` fails at boot |
-| Camera | 🔴 | not started; the riskiest part |
+| Camera | 🟡 | front and back cameras give frames through GStreamer with a 32-bit camera service; root only, no camera app yet |
 
 ### Components
 
@@ -76,7 +76,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Eos | boot animation | 🔴 | not started |
 | Apollo | audio | 🟢 | PulseAudio on the vendor HAL; no volume keys or routing yet |
 | Janus | Bluetooth | 🟡 | BlueZ controller up at boot with the phone's own address; no pairing UI yet |
-| Horus | camera and vision | 🔴 | not started |
+| Horus | camera and vision | 🔴 | camera frames work through GStreamer; Horus itself not started |
 | Athena, Thoth, Hermes, Zeus | AI engine, voice, API, phone control | 🔴 | not started |
 | Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
 
@@ -162,7 +162,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 | Phone | Model | Chip | State |
 |---|---|---|---|
-| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi, charging, audio and Bluetooth work; camera not yet |
+| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi, charging, audio, Bluetooth and camera (root only) work |
 
 Want another phone? Read [docs/porting.md](docs/porting.md) and open a device request issue. A phone
 needs an unlockable bootloader, Android 9 or newer, and published kernel source.

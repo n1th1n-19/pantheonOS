@@ -89,3 +89,11 @@ setup() {
   rm -rf "$t"
   grep -q "chmod 755 .*/usr/lib/pantheon/f13/bt-address-prop.sh" "$D/setup.sh"
 }
+
+@test "the 32-bit camera service and its libraries are laid over the container's /system" {
+  # the F13's gralloc mapper is 32-bit only; a 64-bit minimediaservice aborts on the first frame
+  # "-": without the package the mount fails, and the container must still start
+  f="$D/overlay/etc/systemd/system/android-mount.service.d/30-pantheon-minimedia32.conf"
+  grep -q 'ExecStartPost=-/usr/bin/mount -t overlay overlay -o ro,lowerdir=/usr/lib/pantheon/system32/bin:/var/lib/lxc/android/rootfs/system/bin /var/lib/lxc/android/rootfs/system/bin' "$f"
+  grep -q 'ExecStartPost=-/usr/bin/mount -t overlay overlay -o ro,lowerdir=/usr/lib/pantheon/system32/lib:/var/lib/lxc/android/rootfs/system/lib /var/lib/lxc/android/rootfs/system/lib' "$f"
+}

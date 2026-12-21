@@ -31,6 +31,14 @@ teardown() { rm -rf "$T"; }
   run ! grep -q libhybris-test "$LOG"
 }
 
+@test "installs PantheonOS's own packages even when nothing installed them yet" {
+  touch "$T/debs/pantheon-minimedia32_1_armhf.deb"
+  run "$SCRIPT" "$T/debs"
+  [ "$status" -eq 0 ]
+  grep "^apt-get install" "$LOG" | grep -q "$T/debs/pantheon-minimedia32_1_armhf.deb"
+  grep "^apt-mark hold " "$LOG" | grep -qw pantheon-minimedia32
+}
+
 @test "does nothing for an empty folder" {
   rm "$T/debs/"*
   run "$SCRIPT" "$T/debs"

@@ -120,3 +120,10 @@ FAKE
   grep -qx "After=pantheon-apex.service" "$c"
   grep -qx "Wants=pantheon-apex.service" "$c"
 }
+
+@test "the recipe installs the GStreamer tools and plugins the droid camera source needs" {
+  # droidcamsrc's preview pipeline uses appsrc, videoconvert and appsink; jpegenc saves stills
+  for p in gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good; do
+    grep -qx "      - $p" "$REPO/osiris/rootfs/pantheon.yaml"
+  done
+}
