@@ -1,0 +1,169 @@
+//! Thoth's logic that needs no models: when a spoken question ends, what to ask Hermes, what to
+//! read aloud, and the settings. The daemon (`src/main.rs`, feature `engine`) wires it to
+//! sherpa-onnx, the microphone and the speaker.
+
+use serde_json::{Value, json};
+
+/// Settings from `/etc/pantheon/thoth.conf` (`KEY=VALUE` lines). Defaults name no device; each
+/// phone's overlay sets its own PulseAudio source and sink.
+#[derive(Debug, Clone)]
+pub struct Config {
+    pub source: String,
+    pub sink: String,
+    pub hermes: String,
+    pub model: String,
+    pub models: String,
+}
+
+impl Config {
+    pub fn parse(text: &str) -> Config {
+        let mut c = Config {
+            source: "@DEFAULT_SOURCE@".into(),
+            sink: "@DEFAULT_SINK@".into(),
+            hermes: "http://127.0.0.1:8081".into(),
+            model: "qwen3.5-0.8b".into(),
+            models: "/userdata/pantheon/voice".into(),
+        };
+        for line in text.lines().map(str::trim) {
+            let Some((k, v)) = line.split_once('=') else {
+                continue;
+            };
+            let v = v.trim().to_string();
+            match k.trim() {
+                "SOURCE" => c.source = v,
+                "SINK" => c.sink = v,
+                "HERMES" => c.hermes = v,
+                "MODEL" => c.model = v,
+                "MODELS" => c.models = v,
+                _ => {}
+            }
+        }
+        c
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Turn {
+    Listening,
+    Done,
+    NothingSaid,
+}
+
+/// Decides when the question after the wake phrase is over, from one voice-activity flag per
+/// audio frame.
+pub struct Endpointer {
+    frame_ms: u32,
+    heard: bool,
+    quiet_ms: u32,
+    total_ms: u32,
+}
+
+const END_SILENCE_MS: u32 = 800;
+const WAIT_MS: u32 = 5000;
+const MAX_MS: u32 = 15000;
+
+impl Endpointer {
+    pub fn new(frame_ms: u32) -> Endpointer {
+        Endpointer {
+            frame_ms,
+            heard: false,
+            quiet_ms: 0,
+            total_ms: 0,
+        }
+    }
+
+    pub fn push(&mut self, speech: bool) -> Turn {
+        self.total_ms += self.frame_ms;
+        if speech {
+            self.heard = true;
+            self.quiet_ms = 0;
+        } else {
+            self.quiet_ms += self.frame_ms;
+        }
+        if self.heard && (self.quiet_ms >= END_SILENCE_MS || self.total_ms >= MAX_MS) {
+            Turn::Done
+        } else if !self.heard && self.total_ms >= WAIT_MS {
+            Turn::NothingSaid
+        } else {
+            Turn::Listening
+        }
+    }
+}
+
+/// The last few seconds of microphone audio. The keyword spotter reports the wake phrase a
+/// moment after it was said, so the question starts in this audio, not after the detection.
+pub struct PreRoll {
+    keep: usize,
+    buf: std::collections::VecDeque<f32>,
+}
+
+impl PreRoll {
+    pub fn new(rate: usize, seconds: f32) -> PreRoll {
+        let keep = (rate as f32 * seconds) as usize;
+        PreRoll {
+            keep,
+            buf: std::collections::VecDeque::with_capacity(keep),
+        }
+    }
+
+    pub fn push(&mut self, samples: &[f32]) {
+        self.buf.extend(samples);
+        let extra = self.buf.len().saturating_sub(self.keep);
+        self.buf.drain(..extra);
+    }
+
+    pub fn recent(&self) -> Vec<f32> {
+        self.buf.iter().copied().collect()
+    }
+}
+
+/// The chat request for one spoken question.
+pub fn chat_body(model: &str, question: &str) -> Value {
+    json!({
+        "model": model,
+        "stream": false,
+        "max_tokens": 120,
+        // thinking would spend the reply time before a word is spoken
+        "chat_template_kwargs": {"enable_thinking": false},
+        "messages": [
+            {"role": "system", "content": "You are a voice assistant on a phone. The question was spoken and may start with the wake phrase, which you can ignore. Answer in one or two short sentences of plain speech."},
+            {"role": "user", "content": question},
+        ],
+    })
+}
+
+/// The answer text from a chat response, without a `<think>` block.
+pub fn answer(body: &[u8]) -> Option<String> {
+    let v: Value = serde_json::from_slice(body).ok()?;
+    let text = v["choices"][0]["message"]["content"].as_str()?;
+    let text = match text.find("</think>") {
+        Some(i) => &text[i + "</think>".len()..],
+        None => text,
+    };
+    Some(text.trim().to_string())
+}
+
+/// Text without markdown marks, so the voice does not read out asterisks and hashes.
+pub fn spoken(text: &str) -> String {
+    text.lines()
+        .map(|l| {
+            l.trim_start_matches(['#', '-', ' '])
+                .replace(['*', '`', '_'], "")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The question without a leading "Hey <name>," that the recording kept: small models answer
+/// the name instead of the question.
+pub fn without_wake(text: &str) -> &str {
+    let Some(rest) = text.get(..3).filter(|h| h.eq_ignore_ascii_case("hey")) else {
+        return text;
+    };
+    let rest = text[rest.len()..].trim_start_matches([',', ' ']);
+    let name_end = rest.find(' ').unwrap_or(rest.len());
+    match rest[..name_end].strip_suffix([',', '.', '!', '?']) {
+        Some(_) => rest[name_end..].trim_start(),
+        None => text,
+    }
+}

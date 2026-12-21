@@ -53,9 +53,64 @@ three test keywords in the two test clips, RTF 0.19, peak 45 MiB. The whole run 
 onnxruntime on the last part of a clip (`cannot be reshaped`), with 2.0.4 and 1.13.8 alike, so it is
 not used.
 
+## The daemon
+
+`thoth` (`crates/thoth`, in the same package as `/usr/bin/thoth`) runs as the user service
+`pantheon-thoth.service`, next to PulseAudio:
+
+1. It reads the microphone through `parec` and feeds the keyword spotter.
+2. After the wake phrase it records until 0.8 s of silence. It gives up after 5 s with no speech
+   and cuts the question at 15 s. The last 3 s before the detection are kept, because the spotter
+   reports the phrase a moment after it was said.
+3. Only the speech segments (Silero VAD) go to Moonshine tiny. Moonshine returns nothing when a
+   second or more of silence comes first.
+4. It asks Hermes (`/v1/chat/completions`, at most 120 tokens, thinking off) and reads the answer
+   with Piper through `pacat`. A leading "Hey Pantheon," (any name) is dropped from the question first. The microphone is closed while it speaks, so it does not answer
+   itself.
+
+Settings are in `/etc/pantheon/thoth.conf`: `SOURCE` and `SINK` (PulseAudio names, set by each
+phone's overlay), `HERMES`, `MODEL` and `MODELS`. `THOTH_DEBUG=1` logs the microphone level every
+2 s and saves each question to `/tmp/thoth-question.wav`.
+
+The models are in `/userdata/pantheon/voice`, copied by hand for now:
+
+| Path | From |
+|---|---|
+| `kws/{encoder,decoder,joiner}.onnx`, `kws/tokens.txt` | the gigaspeech 3.3M keyword model (int8 encoder and joiner) |
+| `kws/wake.txt` | `▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON` |
+| `stt/` | Moonshine tiny en int8, file names unchanged |
+| `tts/model.onnx`, `tts/tokens.txt`, `tts/espeak-ng-data` | Piper `en_US-lessac-medium` |
+| `silero_vad.onnx` | Silero VAD v5 |
+
+The wake phrase is written in the keyword model's BPE pieces (from its `bpe.model`). At the
+default boost and threshold, "Hey Pantheon" was not detected; with `:2.0 #0.15` it was, and it
+stayed silent on six clips without it, one of which says "Pantheon" alone.
+
+Thoth asks Hermes with its own token, from `~/.config/pantheon/hermes-token` (mode 600), which is
+also a line in `/etc/pantheon/hermes-tokens`.
+
+### Measured on the F13
+
+A spoken "Hey Pantheon. What is the capital of Spain?" was played through the phone's speaker
+and picked up by its own microphone:
+
+| Step | Time after the question ended |
+|---|---|
+| question as text | 0.4 s |
+| answer text, model loaded | 1.1 to 1.5 s |
+| answer text, model loading first | 7.3 s |
+| answer spoken to the end | 3.7 to 4.2 s with the model loaded |
+
+Measured through `pantheon-thoth.service`, six turns in a row, each heard and answered. The
+service used 316 MiB. The transcript keeps "Hey Pantheon"; Thoth drops it before asking, because
+the 0.8B model otherwise answered the name ("Ah, Pantheon? Wait, you don't exist...").
+
+The daemon is ready 17 s after it starts, most of it loading the four models. In the speaker to
+microphone tests, the wake phrase was missed a few times; the same clip came in at very different
+levels (peaks from 0.05 to 0.6). A person speaking to the phone has not been tested yet.
+
 ## Next
 
-- A Thoth service that keeps the keyword spotter listening on the microphone, then records the
-  question, transcribes it with Moonshine tiny, asks Athena through Hermes, and speaks the answer.
-- Custom wake phrases from the name chosen in Gaia (keyword files are built from text).
-- Models in the Mimir catalog with pinned hashes, like the language models.
+- A test with a person speaking, at a distance and with noise.
+- Voice models in the Mimir catalog with pinned hashes, like the language models.
+- The wake phrase from the name chosen in Gaia, encoded with the model's BPE.

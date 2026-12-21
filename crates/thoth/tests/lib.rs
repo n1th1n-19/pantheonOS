@@ -1,0 +1,131 @@
+use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken, without_wake};
+
+#[test]
+fn a_pause_after_speech_ends_the_turn() {
+    let mut e = Endpointer::new(100);
+    for _ in 0..10 {
+        assert_eq!(e.push(true), Turn::Listening);
+    }
+    for _ in 0..7 {
+        assert_eq!(e.push(false), Turn::Listening);
+    }
+    assert_eq!(e.push(false), Turn::Done);
+}
+
+#[test]
+fn a_short_pause_mid_sentence_keeps_listening() {
+    let mut e = Endpointer::new(100);
+    e.push(true);
+    for _ in 0..5 {
+        e.push(false);
+    }
+    assert_eq!(e.push(true), Turn::Listening);
+    for _ in 0..7 {
+        assert_eq!(e.push(false), Turn::Listening);
+    }
+}
+
+#[test]
+fn silence_after_the_wake_phrase_gives_up() {
+    let mut e = Endpointer::new(100);
+    for _ in 0..49 {
+        assert_eq!(e.push(false), Turn::Listening);
+    }
+    assert_eq!(e.push(false), Turn::NothingSaid);
+}
+
+#[test]
+fn endless_speech_is_cut_at_fifteen_seconds() {
+    let mut e = Endpointer::new(100);
+    for _ in 0..149 {
+        assert_eq!(e.push(true), Turn::Listening);
+    }
+    assert_eq!(e.push(true), Turn::Done);
+}
+
+#[test]
+fn asks_hermes_for_a_short_spoken_answer() {
+    let b = chat_body("qwen3.5-0.8b", "what is the capital of Spain");
+    assert_eq!(b["model"], "qwen3.5-0.8b");
+    assert_eq!(b["stream"], false);
+    assert_eq!(b["messages"][0]["role"], "system");
+    assert_eq!(b["messages"][1]["role"], "user");
+    assert_eq!(b["messages"][1]["content"], "what is the capital of Spain");
+}
+
+#[test]
+fn reads_the_answer_and_drops_thinking() {
+    let body = br#"{"choices":[{"message":{"role":"assistant","content":"<think>easy</think>\n\nMadrid."}}]}"#;
+    assert_eq!(answer(body).as_deref(), Some("Madrid."));
+    assert_eq!(answer(b"not json"), None);
+    assert_eq!(answer(br#"{"choices":[]}"#), None);
+}
+
+#[test]
+fn markdown_is_not_read_aloud() {
+    assert_eq!(
+        spoken("**Madrid** is the `capital`.\n# Note\n- one"),
+        "Madrid is the capital.\nNote\none"
+    );
+}
+
+#[test]
+fn config_has_generic_defaults_and_reads_key_values() {
+    let d = Config::parse("");
+    assert_eq!(d.source, "@DEFAULT_SOURCE@");
+    assert_eq!(d.sink, "@DEFAULT_SINK@");
+    assert_eq!(d.hermes, "http://127.0.0.1:8081");
+    let c = Config::parse("# f13\nSOURCE=source.droid\nSINK=sink.primary-out\nMODEL=lfm2.5-1.2b\n");
+    assert_eq!(c.source, "source.droid");
+    assert_eq!(c.sink, "sink.primary-out");
+    assert_eq!(c.model, "lfm2.5-1.2b");
+}
+
+#[test]
+fn spoken_answers_are_short_and_skip_thinking() {
+    let b = chat_body("qwen3.5-0.8b", "hi");
+    assert_eq!(b["max_tokens"], 120);
+    assert_eq!(b["chat_template_kwargs"]["enable_thinking"], false);
+}
+
+#[test]
+fn keeps_the_last_seconds_so_the_question_is_not_cut() {
+    // 10 samples per second keeps the numbers readable
+    let mut p = PreRoll::new(10, 3.0);
+    p.push(&(0..25).map(|i| i as f32).collect::<Vec<_>>());
+    p.push(&(25..40).map(|i| i as f32).collect::<Vec<_>>());
+    assert_eq!(p.recent(), (10..40).map(|i| i as f32).collect::<Vec<_>>());
+}
+
+#[test]
+fn the_model_knows_a_question_may_start_with_the_wake_phrase() {
+    let b = chat_body("m", "Hey, Pandhien, what time is it?");
+    assert!(
+        b["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("wake phrase")
+    );
+}
+
+#[test]
+fn the_wake_phrase_is_not_sent_to_the_model() {
+    assert_eq!(
+        without_wake("Hey, Pantheon, what is the capital of Spain?"),
+        "what is the capital of Spain?"
+    );
+    assert_eq!(
+        without_wake("Hey Pandhian, what time is it?"),
+        "what time is it?"
+    );
+    assert_eq!(
+        without_wake("Hey Pantheon. Tell me a joke."),
+        "Tell me a joke."
+    );
+    // no wake phrase, or no break after it: unchanged
+    assert_eq!(
+        without_wake("What is the capital of Spain?"),
+        "What is the capital of Spain?"
+    );
+    assert_eq!(without_wake("Hey what is up"), "Hey what is up");
+}

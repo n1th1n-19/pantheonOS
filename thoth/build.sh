@@ -26,8 +26,9 @@ package() {
   for p in "${programs[@]}"; do
     install -D -m 755 "$bin/$p" "$data/usr/lib/pantheon/thoth/$p"
   done
+  install -D -m 755 "$bin/thoth" "$data/usr/bin/thoth"
   mkdeb "$data" pantheon-thoth "${tag#v}" arm64 "speech programs for PantheonOS (Thoth)" \
-    "Speech to text, text to speech and keyword spotting from sherpa-onnx $tag, static for arm64." "$deb"
+    "The thoth voice daemon, and speech to text, text to speech and keyword spotting from sherpa-onnx $tag, static for arm64." "$deb"
   rm -rf "$data"
   echo "thoth: $deb"
 }
@@ -63,12 +64,25 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Linux -DCMAKE
   -DBUILD_SHARED_LIBS=OFF -DSHERPA_ONNX_ENABLE_BINARY=ON -DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF \
   -DSHERPA_ONNX_ENABLE_WEBSOCKET=OFF -DSHERPA_ONNX_ENABLE_PYTHON=OFF -DSHERPA_ONNX_ENABLE_TESTS=OFF \
   -DSHERPA_ONNX_BUILD_C_API_EXAMPLES=OFF -DCMAKE_EXE_LINKER_FLAGS=-static
-cmake --build build -j6 --target ${programs[*]}
+cmake --build build -j6 --target ${programs[*]} sherpa-onnx-c-api
 mkdir -p /out/bin
-for p in ${programs[*]}; do aarch64-linux-gnu-strip -o /out/bin/\$p build/bin/\$p; done"
+for p in ${programs[*]}; do aarch64-linux-gnu-strip -o /out/bin/\$p build/bin/\$p; done
+# the static libraries crates/thoth links through sherpa-onnx-sys (SHERPA_ONNX_LIB_DIR)
+rm -rf /out/lib && mkdir -p /out/lib && find build -name '*.a' -exec cp {} /out/lib/ \\;
+rustup target add aarch64-unknown-linux-gnu
+export SHERPA_ONNX_LIB_DIR=/out/lib CARGO_HOME=/out/cargo-home CARGO_TARGET_DIR=/out/cargo
+# sherpa-onnx-sys links libstdc++ as a shared library, which would leave the program needing
+# libstdc++.so.6; with the .so out of the way and the archives in one group, it is fully static
+mv /usr/lib/gcc-cross/aarch64-linux-gnu/14/libstdc++.so /usr/lib/gcc-cross/aarch64-linux-gnu/14/libstdc++.so.off
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc RUSTFLAGS='-C target-feature=+crt-static -C link-arg=-Wl,--start-group -C link-arg=-l:libstdc++.a -C link-arg=-l:libgcc.a -C link-arg=-l:libgcc_eh.a -C link-arg=-l:libc.a -C link-arg=-Wl,--end-group'
+cd /repo && cargo build --locked --release -p thoth --features engine --target aarch64-unknown-linux-gnu
+aarch64-linux-gnu-strip -o /out/bin/thoth /out/cargo/aarch64-unknown-linux-gnu/release/thoth
+if aarch64-linux-gnu-readelf -d /out/bin/thoth | grep NEEDED; then echo 'thoth is not static' >&2; exit 1; fi"
 out="$(realpath -m "$out")"
 # capped so the PC stays usable during the build
-run=(podman run --rm --cpus 6 --memory 6g -v "$out:/out:Z" docker.io/library/debian:trixie bash -c "$inside")
+# Debian's own rustc (1.85) is older than the workspace needs; this image is trixie with rustup
+run=(podman run --rm --cpus 6 --memory 6g -v "$out:/out:Z" -v "$here/..:/repo:ro,z"
+  docker.io/library/rust:1.100.1-slim-trixie bash -c "$inside")
 if [ "$dry_run" = 1 ]; then
   echo "${run[*]}"
   exit 0
