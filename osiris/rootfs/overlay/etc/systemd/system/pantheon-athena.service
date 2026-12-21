@@ -8,7 +8,10 @@ RequiresMountsFor=/userdata
 [Service]
 # Router mode: models load on the first request for them, one at a time, and unload after five
 # idle minutes. Context and KV cache type match Mimir's fit check (catalog default_ctx, q8_0).
-ExecStart=/usr/lib/pantheon/athena/llama-server --host 127.0.0.1 --port 8080 --models-dir /userdata/pantheon/models --models-max 1 --sleep-idle-seconds 300 -c 4096 -ctk q8_0 -ctv q8_0 -fa on --log-colors off
+# llama.cpp picks the thread count until metis tune measures this phone (docs/metis.md)
+Environment=THREADS=-1
+EnvironmentFile=-/etc/pantheon/athena.conf
+ExecStart=/usr/lib/pantheon/athena/llama-server -t ${THREADS} --host 127.0.0.1 --port 8080 --models-dir /userdata/pantheon/models --models-max 1 --sleep-idle-seconds 300 -c 4096 -ctk q8_0 -ctv q8_0 -fa on --log-colors off
 DynamicUser=yes
 # the router needs a home for its cache
 StateDirectory=athena

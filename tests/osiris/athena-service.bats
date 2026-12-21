@@ -37,3 +37,10 @@ exec_start() { sed -n 's/^ExecStart=//p' "$U"; }
   grep -qx 'd /userdata/pantheon/models 0755 root root -' "$REPO/osiris/rootfs/overlay/usr/lib/tmpfiles.d/pantheon-models.conf"
   grep -q 'pantheon-athena.service' "$REPO/osiris/rootfs/setup.sh"
 }
+
+@test "uses the thread count Metis measured, or llama.cpp's own choice before that" {
+  grep -qx 'Environment=THREADS=-1' "$U"
+  grep -qx 'EnvironmentFile=-/etc/pantheon/athena.conf' "$U"
+  # shellcheck disable=SC2016 # systemd expands ${THREADS}, not the shell
+  [[ "$(exec_start)" == *' -t ${THREADS} '* ]]
+}
