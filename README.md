@@ -80,7 +80,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Asclepius | hardware self-test | 🟢 | `asclepius` tests audio, Bluetooth, camera, charging, display, memory, touch and Wi-Fi; all pass on the F13 ([docs/asclepius.md](docs/asclepius.md)) |
 | Athena | AI engine | 🟡 | llama.cpp's `llama-server`, built for the phone by `athena/build.sh`; `pantheon-athena.service` serves models on 127.0.0.1 and loads them on demand; a 0.8B model answers at about 12.5 tokens/s ([docs/phase-4.md](docs/phase-4.md)) |
 | Hermes | API gateway | 🟡 | OpenAI-style API in front of Athena with tokens and a memory check; LAN only when opened, no TLS yet ([docs/hermes.md](docs/hermes.md)) |
-| Thoth | voice | 🟡 | sherpa-onnx built for the phone by `thoth/build.sh`; speech to text (Moonshine tiny), text to speech (Piper) and the wake phrase run faster than real time; no voice service yet ([docs/thoth.md](docs/thoth.md)) |
+| Thoth | voice | 🟡 | `pantheon-thoth.service` answers "Hey Pantheon" questions out loud through Hermes, all on the phone; tested with the phone's own speaker, not yet with a person ([docs/thoth.md](docs/thoth.md)) |
 | Zeus | phone control | 🔴 | not started |
 | Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
 

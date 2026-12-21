@@ -1,4 +1,4 @@
-use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken};
+use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken, without_wake};
 
 #[test]
 fn a_pause_after_speech_ends_the_turn() {
@@ -106,4 +106,26 @@ fn the_model_knows_a_question_may_start_with_the_wake_phrase() {
             .unwrap()
             .contains("wake phrase")
     );
+}
+
+#[test]
+fn the_wake_phrase_is_not_sent_to_the_model() {
+    assert_eq!(
+        without_wake("Hey, Pantheon, what is the capital of Spain?"),
+        "what is the capital of Spain?"
+    );
+    assert_eq!(
+        without_wake("Hey Pandhian, what time is it?"),
+        "what time is it?"
+    );
+    assert_eq!(
+        without_wake("Hey Pantheon. Tell me a joke."),
+        "Tell me a joke."
+    );
+    // no wake phrase, or no break after it: unchanged
+    assert_eq!(
+        without_wake("What is the capital of Spain?"),
+        "What is the capital of Spain?"
+    );
+    assert_eq!(without_wake("Hey what is up"), "Hey what is up");
 }

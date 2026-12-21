@@ -10,7 +10,7 @@ use sherpa_onnx::{
 use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::time::Instant;
-use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken};
+use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken, without_wake};
 
 const RATE: i32 = 16000;
 // Silero VAD takes 512-sample windows at 16 kHz
@@ -268,10 +268,10 @@ fn main() {
             "thoth: question {text:?} ({:.1} s to text)",
             t.elapsed().as_secs_f32()
         );
-        if text.is_empty() {
+        if without_wake(&text).is_empty() {
             continue;
         }
-        let reply = match ask(&cfg, &token, &text) {
+        let reply = match ask(&cfg, &token, without_wake(&text)) {
             Ok(a) => spoken(&a),
             Err(e) => {
                 eprintln!("thoth: Hermes: {e}");

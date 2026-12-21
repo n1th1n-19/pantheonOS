@@ -153,3 +153,17 @@ pub fn spoken(text: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+
+/// The question without a leading "Hey <name>," that the recording kept: small models answer
+/// the name instead of the question.
+pub fn without_wake(text: &str) -> &str {
+    let Some(rest) = text.get(..3).filter(|h| h.eq_ignore_ascii_case("hey")) else {
+        return text;
+    };
+    let rest = text[rest.len()..].trim_start_matches([',', ' ']);
+    let name_end = rest.find(' ').unwrap_or(rest.len());
+    match rest[..name_end].strip_suffix([',', '.', '!', '?']) {
+        Some(_) => rest[name_end..].trim_start(),
+        None => text,
+    }
+}
