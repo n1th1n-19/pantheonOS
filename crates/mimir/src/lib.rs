@@ -6,7 +6,8 @@ use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::fmt;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 /// Memory llama.cpp needs besides weights and KV cache (compute and output-logits buffers, the
 /// server itself) when a model has no measured `runtime_bytes`. Measured values on the F13 ranged
@@ -54,9 +55,14 @@ pub struct Model {
 impl Model {
     /// Download address on Hugging Face, pinned to the catalog's commit.
     pub fn url(&self) -> String {
+        self.file_url(&self.file)
+    }
+
+    /// Address of another file of the same repository and commit (the vision projector).
+    pub fn file_url(&self, file: &str) -> String {
         format!(
             "https://huggingface.co/{}/resolve/{}/{}",
-            self.repo, self.revision, self.file
+            self.repo, self.revision, file
         )
     }
 }
@@ -211,4 +217,72 @@ pub fn verify_file(path: &Path, sha256: &str) -> std::io::Result<bool> {
         .map(|b| format!("{b:02x}"))
         .collect();
     Ok(got.eq_ignore_ascii_case(sha256))
+}
+
+/// How `mimir pull` downloads: this command, then the output file and the URL. curl fails on HTTP
+/// errors (-f), resumes a partial file (-C -) and shows a one-line progress bar (-#).
+pub const DOWNLOADER: [&str; 8] = ["curl", "-#", "-fL", "--retry", "3", "-C", "-", "-o"];
+
+#[derive(Debug)]
+pub enum PullError {
+    /// The downloader could not run or failed; the partial file is kept for the next try.
+    Download(String),
+    /// The downloaded file does not match the catalog; it was deleted.
+    HashMismatch(String),
+    Io(std::io::Error),
+}
+
+impl fmt::Display for PullError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PullError::Download(e) => write!(f, "download failed: {e}"),
+            PullError::HashMismatch(file) => {
+                write!(f, "{file} does not match the catalog hash; deleted it")
+            }
+            PullError::Io(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+impl From<std::io::Error> for PullError {
+    fn from(e: std::io::Error) -> Self {
+        PullError::Io(e)
+    }
+}
+
+/// Downloads a model (and its vision projector) into `dir/<id>/`, where Athena's router finds it
+/// under the catalog id. Each file is fetched to `<file>.part`, checked against the catalog hash
+/// and only then renamed. Files that are already there and verify are not fetched again.
+pub fn pull(model: &Model, dir: &Path, downloader: &[String]) -> Result<PathBuf, PullError> {
+    let Some((program, args)) = downloader.split_first() else {
+        return Err(PullError::Download("no downloader".into()));
+    };
+    let dest = dir.join(&model.id);
+    std::fs::create_dir_all(&dest)?;
+    let files = std::iter::once((&model.file, &model.sha256))
+        .chain(model.mmproj.iter().map(|p| (&p.file, &p.sha256)));
+    for (file, sha256) in files {
+        let path = dest.join(file);
+        if path.exists() && verify_file(&path, sha256)? {
+            continue;
+        }
+        let part = dest.join(format!("{file}.part"));
+        let status = Command::new(program)
+            .args(args)
+            .arg(&part)
+            .arg(model.file_url(file))
+            .status()
+            .map_err(|e| PullError::Download(format!("{program}: {e}")))?;
+        if !status.success() {
+            return Err(PullError::Download(format!(
+                "{file}: {program} exited with {status}"
+            )));
+        }
+        if !verify_file(&part, sha256)? {
+            std::fs::remove_file(&part)?;
+            return Err(PullError::HashMismatch(file.clone()));
+        }
+        std::fs::rename(&part, &path)?;
+    }
+    Ok(dest)
 }

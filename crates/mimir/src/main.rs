@@ -1,6 +1,6 @@
-//! `mimir`: list catalog models, check whether one fits in memory, verify a downloaded file.
+//! `mimir`: list catalog models, check whether one fits in memory, download and verify files.
 
-use mimir::{Cache, Catalog, check_fit, mem_available, verify_file};
+use mimir::{Cache, Catalog, DOWNLOADER, check_fit, mem_available, pull, verify_file};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -8,7 +8,11 @@ const USAGE: &str = "usage:
   mimir list
   mimir check <id> [--ctx N] [--cache q8_0|f16] [--meminfo PATH]
   mimir url <id>
-  mimir verify <id> <file>";
+  mimir verify <id> <file>
+  mimir pull <id> [--dir DIR]";
+
+/// Where Athena's router looks for models (pantheon-athena.service).
+const MODELS_DIR: &str = "/userdata/pantheon/models";
 
 fn mib(bytes: u64) -> u64 {
     bytes >> 20
@@ -59,6 +63,40 @@ fn main() -> ExitCode {
                 }
                 Err(e) => {
                     eprintln!("mimir: cannot read {file}: {e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        Some("pull") => {
+            let Some(m) = args.get(1).and_then(|id| model(id)) else {
+                return usage_error("unknown model");
+            };
+            let dir = match args.get(2..).unwrap_or_default() {
+                [] => MODELS_DIR,
+                [flag, d] if flag == "--dir" => d.as_str(),
+                _ => return usage_error("bad option"),
+            };
+            println!("{}: {} MiB, license {}", m.id, mib(m.bytes), m.license);
+            let downloader: Vec<String> = DOWNLOADER.iter().map(|s| s.to_string()).collect();
+            match pull(m, Path::new(dir), &downloader) {
+                Ok(dest) => {
+                    println!("{}: OK in {}", m.id, dest.display());
+                    // shortcut: Athena's router reads its models folder only at start, so restart it
+                    // (unloading any loaded model); use a router reload API if llama.cpp adds one
+                    let restarted = std::process::Command::new("systemctl")
+                        .args(["try-restart", "pantheon-athena.service"])
+                        .status()
+                        .is_ok_and(|s| s.success());
+                    if !restarted {
+                        eprintln!(
+                            "mimir: restart pantheon-athena.service for Athena to see {}",
+                            m.id
+                        );
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("mimir: {}: {e}", m.id);
                     ExitCode::from(1)
                 }
             }

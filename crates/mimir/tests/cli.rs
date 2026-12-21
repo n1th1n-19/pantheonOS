@@ -101,3 +101,10 @@ fn unknown_model_and_bad_usage_exit_2() {
         Some(2)
     );
 }
+
+#[test]
+fn pull_refuses_an_unknown_model_without_downloading() {
+    let o = mimir(&["pull", "no-such-model", "--dir", "/nonexistent"]);
+    assert_eq!(o.status.code(), Some(2), "{}", text(&o));
+    assert!(text(&o).contains("mimir pull <id> [--dir DIR]"));
+}

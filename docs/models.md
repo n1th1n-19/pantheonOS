@@ -27,7 +27,13 @@ mimir list                                  # id, job, size, license
 mimir check granite-4.2-3b --ctx 4096       # fits in MemAvailable? exit 0 yes, 1 no, with the numbers
 mimir url qwen3.5-2b                        # download address at the pinned commit
 mimir verify qwen3.5-2b Qwen3.5-2B-Q4_0.gguf
+sudo mimir pull qwen3.5-2b                  # download, verify, and restart Athena to serve it
 ```
+
+`mimir pull` downloads with `curl` into `/userdata/pantheon/models/<id>/` (`--dir` for another
+folder), so Athena serves the model under its catalog id. Each file goes to `<file>.part` first; a
+broken download resumes on the next run, and a file that fails the hash check is deleted. A
+model's vision projector goes into the same folder.
 
 A model fits when its weights, its vision projector, the KV cache for the chosen context (q8_0 by
 default) and llama.cpp's own buffers fit in `MemAvailable`. The buffer size was measured per model on
