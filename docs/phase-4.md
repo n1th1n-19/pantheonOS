@@ -69,8 +69,11 @@ osiris/rootfs.sh --ssh-key ~/.ssh/pantheon_ed25519.pub --device f13 --debs ~/.ca
 ```
 
 The services for Athena and Hermes are in the image and start only once their packages are
-installed. On the phone, `pantheon-tools` replaced the copies made by hand, and the camera test in
-Asclepius still passed. No image with these packages has been built and flashed yet.
+installed. The first build with all four package sets (2026-12-21) found that the recipe installed
+local packages before adding arm64, fixed in `local-debs.sh`. The phone now runs that image,
+swapped in over SSH ([install.md](install.md), Updating an installed phone without flashing): all
+eight Asclepius tests pass, Wi-Fi came back on its own, and Hermes answered with the token and gave
+401 without it.
 
 ## Steps
 

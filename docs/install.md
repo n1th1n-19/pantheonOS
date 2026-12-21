@@ -12,3 +12,39 @@ the first step of every install. See [phase-0-backup.md](phase-0-backup.md).
 - Supported phones are listed in [roadmap.md](roadmap.md) and under [devices/](devices/).
 
 The full install guide arrives with phase 6.
+
+## Updating an installed phone without flashing
+
+The system lives in `/userdata/rootfs.img`, a file on the userdata partition. A new image can
+replace that file over SSH, which keeps the models, Android's data and the old system, and writes
+no partition. Done on the F13 on 2026-12-21 over the USB link:
+
+```sh
+# on the PC: build the image (docs/phase-4.md, The image), then copy it and check the hash
+gzip -1 -c rootfs.img | ssh pantheon@172.16.42.1 'gunzip | sudo tee /userdata/rootfs.img.new >/dev/null'
+sha256sum rootfs.img; ssh pantheon@172.16.42.1 sha256sum /userdata/rootfs.img.new
+
+# on the phone: carry over what the image does not have (Wi-Fi, SSH host keys, Hermes tokens)
+sudo mkdir -p /mnt/newroot && sudo mount -o loop /userdata/rootfs.img.new /mnt/newroot
+sudo cp -a /etc/NetworkManager/system-connections/. /mnt/newroot/etc/NetworkManager/system-connections/
+sudo cp -a /etc/ssh/ssh_host_* /mnt/newroot/etc/ssh/
+sudo cp -a /etc/pantheon/hermes-tokens /mnt/newroot/etc/pantheon/
+sudo umount /mnt/newroot
+
+# swap and reboot; the old system stays as rootfs.img.old
+sudo mv /userdata/rootfs.img /userdata/rootfs.img.old
+sudo mv /userdata/rootfs.img.new /userdata/rootfs.img
+sudo systemctl reboot
+```
+
+The copy took about 2 minutes over USB. After the reboot, run `asclepius`.
+
+To go back, swap `rootfs.img.old` in the same way. That needs SSH: a new image that does not boot
+far enough to start SSH can only be fixed by flashing in download mode (`osiris/install.sh`), which
+erases userdata. Check the new image before the swap, at least for the SSH key and the services
+that bring up SSH and the USB link:
+
+```sh
+debugfs -R 'cat /home/pantheon/.ssh/authorized_keys' rootfs.img
+debugfs -R 'stat /etc/systemd/system/multi-user.target.wants/pantheon-usb-net.service' rootfs.img
+```
