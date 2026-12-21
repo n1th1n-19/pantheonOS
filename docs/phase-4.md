@@ -57,25 +57,31 @@ ggml's own thread pool gave the speeds above.
 
 ## The image
 
-`athena/build.sh` makes `pantheon-athena` (arm64) and `osiris/tools.sh` makes `pantheon-tools`
-(armhf, `/usr/bin/horus`, `mimir` and `hermes`). `osiris/rootfs.sh --debs` takes one folder, so
-put every local package in it:
+`athena/build.sh` makes `pantheon-athena` (arm64), `thoth/build.sh` makes `pantheon-thoth` (arm64) and
+`osiris/tools.sh` makes `pantheon-tools` (armhf: `/usr/bin/horus`, `mimir`, `hermes`, `metis` and
+`apis`). `osiris/rootfs.sh --debs` takes one folder, so put every local package in it:
 
 ```sh
 rustup target add armv7-unknown-linux-musleabihf   # once, for osiris/tools.sh
-athena/build.sh && osiris/tools.sh
+athena/build.sh && thoth/build.sh && osiris/tools.sh
 mkdir -p ~/.cache/pantheon/debs
 cp ~/.cache/pantheon/hephaestus/libhybris/*.deb ~/.cache/pantheon/hephaestus/minimedia32/*.deb \
-  ~/.cache/pantheon/athena/*.deb ~/.cache/pantheon/osiris/tools/*.deb ~/.cache/pantheon/debs/
+  ~/.cache/pantheon/athena/*.deb ~/.cache/pantheon/thoth/*.deb ~/.cache/pantheon/osiris/tools/*.deb \
+  ~/.cache/pantheon/debs/
 osiris/rootfs.sh --ssh-key ~/.ssh/pantheon_ed25519.pub --device f13 --debs ~/.cache/pantheon/debs
 ```
 
 The services for Athena and Hermes are in the image and start only once their packages are
 installed. The first build with all four package sets (2026-12-21) found that the recipe installed
-local packages before adding arm64, fixed in `local-debs.sh`. The phone now runs that image,
+local packages before adding arm64, fixed in `local-debs.sh`. The phone ran that image,
 swapped in over SSH ([install.md](install.md), Updating an installed phone without flashing): all
 eight Asclepius tests pass, Wi-Fi came back on its own, and Hermes answered with the token and gave
 401 without it.
+
+The second image (2026-12-22) adds Thoth, Metis and Apis, which had been installed by hand. The
+build took 13 minutes. After the swap the phone was back on Wi-Fi 40 s into the boot; Athena, Hermes,
+Apis, Thoth and PulseAudio were active with no failed units, Athena kept the 7 threads Metis set,
+all eight Asclepius tests passed with Thoth listening, and Hermes answered at 12.0 tokens per second.
 
 ## Steps
 
