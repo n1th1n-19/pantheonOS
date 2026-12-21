@@ -16,5 +16,5 @@ touch /usr/lib/droid-vendor-overlay/lib/libselinux_stubs.so
 # removes droid-modern and the adaptation metapackage that names it, and keeps the rest.
 apt-get install -y pulseaudio-modules-droid-jb2q
 
-# the Bluetooth address scripts; the overlay copy may lose its mode
-chmod 755 /usr/bin/droid/droid-get-bt-address.sh /usr/lib/pantheon/f13/bt-address-prop.sh
+# the Bluetooth address scripts and the camera wrapper; the overlay copy may lose its mode
+chmod 755 /usr/bin/droid/droid-get-bt-address.sh /usr/lib/pantheon/f13/bt-address-prop.sh /usr/bin/pantheon-camera-env

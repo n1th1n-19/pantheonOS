@@ -97,3 +97,16 @@ setup() {
   grep -q 'ExecStartPost=-/usr/bin/mount -t overlay overlay -o ro,lowerdir=/usr/lib/pantheon/system32/bin:/var/lib/lxc/android/rootfs/system/bin /var/lib/lxc/android/rootfs/system/bin' "$f"
   grep -q 'ExecStartPost=-/usr/bin/mount -t overlay overlay -o ro,lowerdir=/usr/lib/pantheon/system32/lib:/var/lib/lxc/android/rootfs/system/lib /var/lib/lxc/android/rootfs/system/lib' "$f"
 }
+
+@test "pantheon-camera-env runs a camera client with the F13's library path" {
+  # 32-bit runtime first (a 64-bit libicuuc otherwise), /system/lib before /vendor/lib (the
+  # vendor's libcodec2_vndk has an older GraphicBufferMapper::lock)
+  # shellcheck disable=SC2016 # the inner shell expands it
+  run "$D/overlay/usr/bin/pantheon-camera-env" sh -c 'echo "$HYBRIS_LD_LIBRARY_PATH"'
+  [ "$status" -eq 0 ]
+  [ "$output" = "/android/apex/com.android.i18n/lib:/android/apex/com.android.runtime/lib/bionic:/system/lib:/vendor/lib/vndk:/vendor/lib:/odm/lib" ]
+}
+
+@test "setup.sh makes pantheon-camera-env executable in the image" {
+  grep -q '/usr/bin/pantheon-camera-env' "$D/setup.sh"
+}

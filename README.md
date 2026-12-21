@@ -59,7 +59,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Microphone | 🟢 | recorded through the same HAL |
 | Bluetooth | 🟢 | bluebinder and BlueZ on the vendor HAL; scans find nearby devices; pairing and audio not tested |
 | Sensors | 🔴 | `sensorfwd` fails at boot |
-| Camera | 🟡 | front and back cameras give frames through GStreamer with a 32-bit camera service; root only, no camera app yet |
+| Camera | 🟡 | front and back cameras give frames through GStreamer with a 32-bit camera service; no camera app yet |
 
 ### Components
 
@@ -162,7 +162,7 @@ The full list is in [docs/features.md](docs/features.md).
 
 | Phone | Model | Chip | State |
 |---|---|---|---|
-| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi, charging, audio, Bluetooth and camera (root only) work |
+| Samsung Galaxy F13 | SM-E135F | Exynos 850 | Phase 3: boots; display, touch, Wi-Fi, charging, audio, Bluetooth and camera work |
 
 Want another phone? Read [docs/porting.md](docs/porting.md) and open a device request issue. A phone
 needs an unlockable bootloader, Android 9 or newer, and published kernel source.
