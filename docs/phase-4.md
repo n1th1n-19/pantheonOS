@@ -39,8 +39,7 @@ the child used 1.3 GB, and after the idle timeout it fell to 140 MB and used mem
 
 Athena's router reads the models folder only when it starts; llama.cpp reloads its list only after
 its own Hugging Face downloads. `mimir pull` therefore restarts `pantheon-athena.service`, which
-unloads a model that was loaded. `mimir` is not in the image yet (like `horus`); it was copied to
-`/usr/local/bin` on the phone for this test.
+unloads a model that was loaded.
 
 Hermes checked on the phone after a reboot: the service started with Athena and used under 1 MB.
 From the laptop over Wi-Fi (with `LISTEN=0.0.0.0:8081` set for the test, then removed):
@@ -53,6 +52,25 @@ From the laptop over Wi-Fi (with `LISTEN=0.0.0.0:8081` set for the test, then re
 
 The build turns OpenMP off: the cross toolchain's `libgomp` cannot be linked statically, and
 ggml's own thread pool gave the speeds above.
+
+## The image
+
+`athena/build.sh` makes `pantheon-athena` (arm64) and `osiris/tools.sh` makes `pantheon-tools`
+(armhf, `/usr/bin/horus`, `mimir` and `hermes`). `osiris/rootfs.sh --debs` takes one folder, so
+put every local package in it:
+
+```sh
+rustup target add armv7-unknown-linux-musleabihf   # once, for osiris/tools.sh
+athena/build.sh && osiris/tools.sh
+mkdir -p ~/.cache/pantheon/debs
+cp ~/.cache/pantheon/hephaestus/libhybris/*.deb ~/.cache/pantheon/hephaestus/minimedia32/*.deb \
+  ~/.cache/pantheon/athena/*.deb ~/.cache/pantheon/osiris/tools/*.deb ~/.cache/pantheon/debs/
+osiris/rootfs.sh --ssh-key ~/.ssh/pantheon_ed25519.pub --device f13 --debs ~/.cache/pantheon/debs
+```
+
+The services for Athena and Hermes are in the image and start only once their packages are
+installed. On the phone, `pantheon-tools` replaced the copies made by hand, and the camera test in
+Asclepius still passed. No image with these packages has been built and flashed yet.
 
 ## Steps
 

@@ -11,6 +11,8 @@
 #   --image  the android-rootfs.img the phone runs (hephaestus/fetch.sh output)
 #   --out    where the .deb goes (default ~/.cache/pantheon/hephaestus/minimedia32)
 set -euo pipefail
+# shellcheck source=scripts/lib/deb.sh
+. "$(dirname "${BASH_SOURCE[0]}")/../scripts/lib/deb.sh"
 
 tree="" image="" out="$HOME/.cache/pantheon/hephaestus/minimedia32" dry_run=0
 readelf="${READELF:-readelf}"
@@ -57,21 +59,10 @@ package() {
     install -D -m 644 "$f" "$stage/data/usr/lib/pantheon/system32/lib/$lib"
     todo="$(printf '%s\n%s' "$todo" "$(needed "$f")" | sed '/^$/d')"
   done
-  mkdir -p "$stage/control" "$out"
-  cat >"$stage/control/control" <<EOF
-Package: pantheon-minimedia32
-Version: $version
-Architecture: armhf
-Maintainer: PantheonOS <https://github.com/n1th1n-19/pantheonOS>
-Description: 32-bit minimediaservice for phones with a 32-bit-only vendor
- droidmedia's camera service built 32-bit, with the Halium libraries it needs.
-EOF
-  echo 2.0 >"$stage/debian-binary"
-  tar -C "$stage/control" -czf "$stage/control.tar.gz" --owner=0 --group=0 .
-  tar -C "$stage/data" -czf "$stage/data.tar.gz" --owner=0 --group=0 .
   deb="$out/pantheon-minimedia32_${version}_armhf.deb"
-  rm -f "$deb"
-  (cd "$stage" && ar rc "$deb" debian-binary control.tar.gz data.tar.gz)
+  mkdeb "$stage/data" pantheon-minimedia32 "$version" armhf \
+    "32-bit minimediaservice for phones with a 32-bit-only vendor" \
+    "droidmedia's camera service built 32-bit, with the Halium libraries it needs." "$deb"
   rm -rf "$stage"
   echo "hephaestus: $deb"
 }
