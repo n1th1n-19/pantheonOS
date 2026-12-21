@@ -11,8 +11,10 @@ setup() {
   T="$(mktemp -d)"
   mkdir -p "$T/bin" "$T/debs"
   export LOG="$T/log" PATH="$T/bin:$PATH"
-  # fakes: a .deb's package name is the part of its file name before the first _
-  printf '#!/bin/sh\nbasename "$2" | cut -d_ -f1\n' >"$T/bin/dpkg-deb"
+  # fakes: a .deb's package name is the part of its file name before the first _, its
+  # architecture the part after the last _
+  printf '#!/bin/sh\ncase "$3" in Architecture) basename "$2" .deb | rev | cut -d_ -f1 | rev ;; *) basename "$2" | cut -d_ -f1 ;; esac\n' >"$T/bin/dpkg-deb"
+  printf '#!/bin/sh\ncase "$1" in --print-architecture) echo armhf ;; *) echo "dpkg $*" >>"$LOG" ;; esac\n' >"$T/bin/dpkg"
   printf '#!/bin/sh\ncase "$3" in libhybris|libhybris-common1) echo "install ok installed" ;; *) exit 1 ;; esac\n' >"$T/bin/dpkg-query"
   printf '#!/bin/sh\necho "apt-get $*" >>"$LOG"\n' >"$T/bin/apt-get"
   printf '#!/bin/sh\necho "apt-mark $*" >>"$LOG"\n' >"$T/bin/apt-mark"
@@ -44,4 +46,13 @@ teardown() { rm -rf "$T"; }
   run "$SCRIPT" "$T/debs"
   [ "$status" -eq 0 ]
   [ ! -e "$LOG" ]
+}
+
+@test "adds a foreign architecture its packages need before installing them" {
+  # pantheon-athena is arm64 on an armhf system; setup.sh adds arm64 only later in the recipe
+  touch "$T/debs/pantheon-athena_1_arm64.deb" "$T/debs/pantheon-tools_1_all.deb"
+  run "$SCRIPT" "$T/debs"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c '^dpkg --add-architecture' "$LOG")" -eq 1 ]
+  [ "$(head -1 "$LOG")" = "dpkg --add-architecture arm64" ]
 }
