@@ -1,0 +1,13 @@
+# The F13's cameras as Android's camera service numbers them. rotation: degrees to turn a frame
+# clockwise so it is upright in portrait (gst-droid reports orientation 1 and 3). The camera service
+# also lists cameras 2 (back) and 3 (front); they are not tested yet.
+
+[[camera]]
+id = 0
+facing = "back"
+rotation = 90
+
+[[camera]]
+id = 1
+facing = "front"
+rotation = 270

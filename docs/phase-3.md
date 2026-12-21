@@ -203,9 +203,9 @@ pantheon-camera-env gst-launch-1.0 -e droidcamsrc camera-device=0 \
   ! video/x-raw,format=NV21 ! videoconvert ! jpegenc ! multifilesink location=/tmp/cam%03d.jpg
 ```
 
-Still open: stills through `droidcamsrc`'s image pad are not tried, frames are not rotated, and there
-is no camera app (Horus).
+Horus takes upright photos on top of this ([horus.md](horus.md)). Still open: full-resolution stills
+through `droidcamsrc`'s image pad.
 
 ## Next
 
-1. Horus: still capture, rotation, and a first vision pipeline on camera frames.
+1. Horus vision, after Athena (phase 4); the camera service is in [horus.md](horus.md).
