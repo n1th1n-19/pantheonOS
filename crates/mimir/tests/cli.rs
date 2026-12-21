@@ -108,3 +108,22 @@ fn pull_refuses_an_unknown_model_without_downloading() {
     assert_eq!(o.status.code(), Some(2), "{}", text(&o));
     assert!(text(&o).contains("mimir pull <id> [--dir DIR]"));
 }
+
+#[test]
+fn list_shows_the_voice_models_with_their_job_and_license() {
+    let t = text(&mimir(&["list"]));
+    let line = t.lines().find(|l| l.starts_with("moonshine-tiny-en"));
+    let line = line.unwrap_or_else(|| panic!("{t}"));
+    assert!(line.contains("stt") && line.contains("mit"), "{line}");
+    assert!(
+        t.lines()
+            .any(|l| l.starts_with("piper-libritts-r-medium") && l.contains("cc-by-4.0"))
+    );
+}
+
+#[test]
+fn url_works_for_voice_models() {
+    let o = mimir(&["url", "silero-vad-v5"]);
+    assert!(o.status.success(), "{}", text(&o));
+    assert!(text(&o).trim().ends_with("/asr-models/silero_vad_v5.onnx"));
+}

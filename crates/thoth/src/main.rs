@@ -28,19 +28,19 @@ fn path(dir: &str, file: &str) -> Option<String> {
     Some(format!("{dir}/{file}"))
 }
 
-fn load(models: &str) -> Result<Voice, String> {
+fn load(cfg: &Config) -> Result<Voice, String> {
     let mut k = KeywordSpotterConfig::default();
-    let d = format!("{models}/kws");
+    let d = format!("{}/wake", cfg.models);
     k.model_config.transducer.encoder = path(&d, "encoder.onnx");
     k.model_config.transducer.decoder = path(&d, "decoder.onnx");
     k.model_config.transducer.joiner = path(&d, "joiner.onnx");
     k.model_config.tokens = path(&d, "tokens.txt");
     k.model_config.num_threads = 1;
-    k.keywords_file = path(&d, "wake.txt");
+    k.keywords_buf = Some(cfg.wake.clone());
     let kws = KeywordSpotter::create(&k).ok_or("keyword spotter did not load")?;
 
     let s = SileroVadModelConfig {
-        model: path(models, "silero_vad.onnx"),
+        model: Some(format!("{}/vad/silero_vad.onnx", cfg.models)),
         threshold: 0.5,
         min_silence_duration: 0.25,
         min_speech_duration: 0.25,
@@ -57,7 +57,7 @@ fn load(models: &str) -> Result<Voice, String> {
     let vad = VoiceActivityDetector::create(&v, 30.0).ok_or("voice detector did not load")?;
 
     let mut a = OfflineRecognizerConfig::default();
-    let d = format!("{models}/stt");
+    let d = format!("{}/stt", cfg.models);
     a.model_config.moonshine.preprocessor = path(&d, "preprocess.onnx");
     a.model_config.moonshine.encoder = path(&d, "encode.int8.onnx");
     a.model_config.moonshine.uncached_decoder = path(&d, "uncached_decode.int8.onnx");
@@ -66,7 +66,7 @@ fn load(models: &str) -> Result<Voice, String> {
     a.model_config.num_threads = 4;
     let asr = OfflineRecognizer::create(&a).ok_or("speech recognizer did not load")?;
 
-    let d = format!("{models}/tts");
+    let d = format!("{}/tts", cfg.models);
     let t = OfflineTtsConfig {
         model: OfflineTtsModelConfig {
             vits: OfflineTtsVitsModelConfig {
@@ -114,9 +114,9 @@ fn window(mic: &mut impl Read) -> Option<Vec<f32>> {
     )
 }
 
-fn say(voice: &Voice, sink: &str, text: &str) {
+fn say(voice: &Voice, sink: &str, speaker: i32, text: &str) {
     let g = GenerationConfig {
-        sid: 0,
+        sid: speaker,
         speed: 1.0,
         ..Default::default()
     };
@@ -207,7 +207,7 @@ fn main() {
         .unwrap_or_default()
         .trim()
         .to_string();
-    let voice = match load(&cfg.models) {
+    let voice = match load(&cfg) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("thoth: {e} (models in {})", cfg.models);
@@ -282,7 +282,7 @@ fn main() {
             "thoth: answer {reply:?} ({:.1} s after the question)",
             t.elapsed().as_secs_f32()
         );
-        say(&voice, &cfg.sink, &reply);
+        say(&voice, &cfg.sink, cfg.speaker, &reply);
         eprintln!(
             "thoth: spoken ({:.1} s after the question)",
             t.elapsed().as_secs_f32()

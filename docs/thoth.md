@@ -65,26 +65,48 @@ not used.
 3. Only the speech segments (Silero VAD) go to Moonshine tiny. Moonshine returns nothing when a
    second or more of silence comes first.
 4. It asks Hermes (`/v1/chat/completions`, at most 120 tokens, thinking off) and reads the answer
-   with Piper through `pacat`. A leading "Hey Pantheon," (any name) is dropped from the question first. The microphone is closed while it speaks, so it does not answer
-   itself.
+   with Piper through `pacat`. A leading "Hey Pantheon," (any name) is dropped from the
+   question first. The microphone is closed while it speaks, so it does not answer itself.
 
-Settings are in `/etc/pantheon/thoth.conf`: `SOURCE` and `SINK` (PulseAudio names, set by each
-phone's overlay), `HERMES`, `MODEL` and `MODELS`. `THOTH_DEBUG=1` logs the microphone level every
-2 s and saves each question to `/tmp/thoth-question.wav`.
+Settings are in `/etc/pantheon/thoth.conf`:
 
-The models are in `/userdata/pantheon/voice`, copied by hand for now:
+| Key | Default | Meaning |
+|---|---|---|
+| `SOURCE`, `SINK` | PulseAudio's defaults | microphone and speaker; each phone's overlay names its own |
+| `HERMES` | `http://127.0.0.1:8081` | where to ask |
+| `MODEL` | `qwen3.5-0.8b` | catalog id of the language model |
+| `MODELS` | `/userdata/pantheon/voice` | the voice models |
+| `WAKE` | `▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON` | wake phrase |
+| `SPEAKER` | `100` | speaker number in the voice model |
 
-| Path | From |
-|---|---|
-| `kws/{encoder,decoder,joiner}.onnx`, `kws/tokens.txt` | the gigaspeech 3.3M keyword model (int8 encoder and joiner) |
-| `kws/wake.txt` | `▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON` |
-| `stt/` | Moonshine tiny en int8, file names unchanged |
-| `tts/model.onnx`, `tts/tokens.txt`, `tts/espeak-ng-data` | Piper `en_US-lessac-medium` |
-| `silero_vad.onnx` | Silero VAD v5 |
+`THOTH_DEBUG=1` logs the microphone level every 2 s and saves each question to
+`/tmp/thoth-question.wav`.
 
 The wake phrase is written in the keyword model's BPE pieces (from its `bpe.model`). At the
 default boost and threshold, "Hey Pantheon" was not detected; with `:2.0 #0.15` it was, and it
 stayed silent on six clips without it, one of which says "Pantheon" alone.
+
+### Voice models
+
+Mimir's catalog has one voice model per job (`mimir list`). Each is one sherpa-onnx release file,
+pinned by its SHA-256, and `mimir pull` puts the files Thoth reads in
+`/userdata/pantheon/voice/<job>/`:
+
+```sh
+for v in kws-gigaspeech-3.3m moonshine-tiny-en piper-libritts-r-medium silero-vad-v5; do
+  mimir pull "$v"
+done
+systemctl --user restart pantheon-thoth
+```
+
+The four downloads are 198 MiB and take 228 MiB unpacked. Archives are unpacked with `tar` and
+`bzip2`.
+
+The voice is Piper's LibriTTS-R model (CC BY 4.0), speaker 100. Piper's lessac voice, used in the
+first tests, was the clearest in a speech to text round trip, but the licence of its dataset
+(Blizzard 2013) allows research use only. Of the permissive voices tried, LJSpeech (public domain)
+was misheard more often ("capital looks, Bane"); LibriTTS-R speakers 10 and 100 came out best of
+0, 10, 50 and 100. All ran at RTF 0.35 to 0.39.
 
 Thoth asks Hermes with its own token, from `~/.config/pantheon/hermes-token` (mode 600), which is
 also a line in `/etc/pantheon/hermes-tokens`.
@@ -101,7 +123,8 @@ and picked up by its own microphone:
 | answer text, model loading first | 7.3 s |
 | answer spoken to the end | 3.7 to 4.2 s with the model loaded |
 
-Measured through `pantheon-thoth.service`, six turns in a row, each heard and answered. The
+Measured through `pantheon-thoth.service`, six turns in a row with the lessac voice and three
+with the LibriTTS-R voice and the models from `mimir pull`, each heard and answered. The
 service used 316 MiB. The transcript keeps "Hey Pantheon"; Thoth drops it before asking, because
 the 0.8B model otherwise answered the name ("Ah, Pantheon? Wait, you don't exist...").
 
@@ -112,5 +135,4 @@ levels (peaks from 0.05 to 0.6). A person speaking to the phone has not been tes
 ## Next
 
 - A test with a person speaking, at a distance and with noise.
-- Voice models in the Mimir catalog with pinned hashes, like the language models.
 - The wake phrase from the name chosen in Gaia, encoded with the model's BPE.

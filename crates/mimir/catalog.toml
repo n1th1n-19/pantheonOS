@@ -79,3 +79,50 @@ default_ctx = 4096
 file = "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf"
 bytes = 108785184
 sha256 = "921dc7e259f308e5b027111fa185efcbf33db13f6e35749ddf7f5cdb60ef520b"
+
+# Voice models for Thoth, in /userdata/pantheon/voice/<job>/. sherpa-onnx publishes them as GitHub
+# release files, so the SHA-256 is the pin. `place` maps the name Thoth reads to the path in the
+# download.
+
+[[voice]]
+id = "kws-gigaspeech-3.3m"
+name = "Zipformer keyword spotter, GigaSpeech, 3.3M"
+job = "wake"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2"
+bytes = 17626723
+sha256 = "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a"
+license = "apache-2.0"
+# the -mobile export of this model crashes on the last part of a clip (docs/thoth.md)
+place = { "encoder.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "decoder.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/decoder-epoch-12-avg-2-chunk-16-left-64.onnx", "joiner.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "tokens.txt" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/tokens.txt" }
+
+[[voice]]
+id = "moonshine-tiny-en"
+name = "Moonshine tiny, English, int8"
+job = "stt"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-int8.tar.bz2"
+bytes = 107600538
+sha256 = "d5fe6ec4334fef36255b2a4010412cad4c007e33103fec62fb5d17cad88086f2"
+license = "mit"
+place = { "preprocess.onnx" = "sherpa-onnx-moonshine-tiny-en-int8/preprocess.onnx", "encode.int8.onnx" = "sherpa-onnx-moonshine-tiny-en-int8/encode.int8.onnx", "uncached_decode.int8.onnx" = "sherpa-onnx-moonshine-tiny-en-int8/uncached_decode.int8.onnx", "cached_decode.int8.onnx" = "sherpa-onnx-moonshine-tiny-en-int8/cached_decode.int8.onnx", "tokens.txt" = "sherpa-onnx-moonshine-tiny-en-int8/tokens.txt" }
+
+[[voice]]
+id = "piper-libritts-r-medium"
+name = "Piper LibriTTS-R, US English, medium"
+job = "tts"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2"
+bytes = 82038311
+sha256 = "10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c"
+# the voice is trained on LibriTTS-R (CC BY 4.0); espeak-ng-data is GPL-3.0. Piper's lessac voice
+# sounds clearer but its dataset licence allows research use only.
+license = "cc-by-4.0"
+place = { "model.onnx" = "vits-piper-en_US-libritts_r-medium/en_US-libritts_r-medium.onnx", "tokens.txt" = "vits-piper-en_US-libritts_r-medium/tokens.txt", "espeak-ng-data" = "vits-piper-en_US-libritts_r-medium/espeak-ng-data" }
+
+[[voice]]
+id = "silero-vad-v5"
+name = "Silero VAD v5"
+job = "vad"
+url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad_v5.onnx"
+bytes = 2313101
+sha256 = "6b99cbfd39246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396"
+license = "mit"
+place = { "silero_vad.onnx" = "silero_vad_v5.onnx" }

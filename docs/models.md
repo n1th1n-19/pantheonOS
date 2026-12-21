@@ -42,6 +42,14 @@ without a measurement get 800 MiB. The KV cache size comes from each model's att
 so hybrid models such as Qwen3.5 and LFM2.5, with 6 attention layers, need far less than Granite 4.2
 3B with 40.
 
+## Voice models
+
+The catalog also lists the models Thoth needs, one per job: `kws-gigaspeech-3.3m` (wake phrase,
+Apache-2.0), `moonshine-tiny-en` (speech to text, MIT), `piper-libritts-r-medium` (text to speech,
+CC BY 4.0; its `espeak-ng-data` is GPL-3.0) and `silero-vad-v5` (voice activity, MIT). They are
+sherpa-onnx release files pinned by SHA-256, and `mimir pull` places them in
+`/userdata/pantheon/voice` ([thoth.md](thoth.md)).
+
 ## Measured speed on the F13
 
 Measured on 2026-12-19 with `llama-server` (llama.cpp `79513e8`, built for `armv8.2-a+fp16`), the
