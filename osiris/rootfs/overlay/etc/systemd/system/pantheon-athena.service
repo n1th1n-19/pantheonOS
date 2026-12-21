@@ -1,0 +1,20 @@
+[Unit]
+Description=Athena: llama.cpp model server on 127.0.0.1:8080
+Documentation=https://github.com/n1th1n-19/pantheonOS/blob/main/docs/phase-4.md
+# the binary comes from the pantheon-athena package (athena/build.sh)
+ConditionPathExists=/usr/lib/pantheon/athena/llama-server
+RequiresMountsFor=/userdata
+
+[Service]
+# Router mode: models load on the first request for them, one at a time, and unload after five
+# idle minutes. Context and KV cache type match Mimir's fit check (catalog default_ctx, q8_0).
+ExecStart=/usr/lib/pantheon/athena/llama-server --host 127.0.0.1 --port 8080 --models-dir /userdata/pantheon/models --models-max 1 --sleep-idle-seconds 300 -c 4096 -ctk q8_0 -ctv q8_0 -fa on --log-colors off
+DynamicUser=yes
+# the router needs a home for its cache
+StateDirectory=athena
+Environment=HOME=/var/lib/athena
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
