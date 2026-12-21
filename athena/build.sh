@@ -12,31 +12,20 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/deb.sh
+. "$here/../scripts/lib/deb.sh"
 out="$HOME/.cache/pantheon/athena" dry_run=0
 IFS='|' read -r _ tag commit <"$here/llama.lock"
 
 # PANTHEON_PACKAGE_ONLY or the build leaves llama-server and llama-bench in BIN
 package() {
-  local bin="$1" stage deb
-  stage="$(mktemp -d)"
-  install -D -m 755 "$bin/llama-server" "$stage/data/usr/lib/pantheon/athena/llama-server"
-  install -D -m 755 "$bin/llama-bench" "$stage/data/usr/lib/pantheon/athena/llama-bench"
-  mkdir -p "$stage/control"
-  cat >"$stage/control/control" <<EOF
-Package: pantheon-athena
-Version: ${tag#b}
-Architecture: arm64
-Maintainer: PantheonOS <https://github.com/n1th1n-19/pantheonOS>
-Description: llama.cpp server for PantheonOS (Athena)
- llama-server and llama-bench from llama.cpp $tag, statically linked for arm64.
-EOF
-  echo 2.0 >"$stage/debian-binary"
-  tar -C "$stage/control" -czf "$stage/control.tar.gz" --owner=0 --group=0 .
-  tar -C "$stage/data" -czf "$stage/data.tar.gz" --owner=0 --group=0 .
-  deb="$out/pantheon-athena_${tag#b}_arm64.deb"
-  rm -f "$deb"
-  (cd "$stage" && ar rc "$deb" debian-binary control.tar.gz data.tar.gz)
-  rm -rf "$stage"
+  local bin="$1" data deb="$out/pantheon-athena_${tag#b}_arm64.deb"
+  data="$(mktemp -d)"
+  install -D -m 755 "$bin/llama-server" "$data/usr/lib/pantheon/athena/llama-server"
+  install -D -m 755 "$bin/llama-bench" "$data/usr/lib/pantheon/athena/llama-bench"
+  mkdeb "$data" pantheon-athena "${tag#b}" arm64 "llama.cpp server for PantheonOS (Athena)" \
+    "llama-server and llama-bench from llama.cpp $tag, statically linked for arm64." "$deb"
+  rm -rf "$data"
   echo "athena: $deb"
 }
 

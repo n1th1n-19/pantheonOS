@@ -44,15 +44,8 @@ horus list
 horus photo --camera 1 --out selfie.jpg
 ```
 
-The owner runs it without root (`docs/phase-3.md`, Camera). Build for the phone:
-
-```sh
-rustup target add armv7-unknown-linux-musleabihf
-CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER=rust-lld \
-  cargo build --release -p horus --target armv7-unknown-linux-musleabihf
-```
-
-The image does not include it yet; packaging the crates is Osiris work.
+The owner runs it without root (`docs/phase-3.md`, Camera). It is in the `pantheon-tools`
+package, built by `osiris/tools.sh` ([phase-4.md](phase-4.md), The image).
 
 ## Limits
 
