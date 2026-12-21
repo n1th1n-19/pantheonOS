@@ -53,7 +53,7 @@ fi
 inside="set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends crossbuild-essential-arm64 make cmake git ca-certificates >/dev/null
+apt-get install -y -qq --no-install-recommends crossbuild-essential-arm64 make cmake git python3 ca-certificates >/dev/null
 git init -q /src && cd /src
 git fetch -q --depth 1 https://github.com/k2-fsa/sherpa-onnx $commit && git checkout -q FETCH_HEAD
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 \

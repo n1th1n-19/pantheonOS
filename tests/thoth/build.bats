@@ -29,6 +29,8 @@ teardown() { rm -rf "$T"; }
   [[ "$output" == *"$commit"* ]]
   [[ "$output" == *"-DCMAKE_SYSTEM_PROCESSOR=aarch64"* ]]
   [[ "$output" == *"-DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF"* ]]
+  # kaldi_native_io runs find_package(Python3) at configure time
+  [[ "$output" == *" python3 "* ]]
   [[ "$output" == *"-DCMAKE_EXE_LINKER_FLAGS=-static"* ]]
   [[ "$output" == *"--target sherpa-onnx-offline sherpa-onnx-offline-tts sherpa-onnx-keyword-spotter"* ]]
   [ ! -e "$T/out" ]
