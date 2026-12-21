@@ -40,11 +40,16 @@ and `ps`:
 | Private memory of all processes | 130 MiB |
 | The rest (driver memory `/proc/meminfo` does not itemise) | about 195 MiB |
 
+The rest is close to the contiguous memory area (CMA) the kernel reserves for drivers: 268 MiB,
+of which 0.25 MiB was free. The slab is spread over many caches (the largest, `kmalloc-128`, is
+14 MiB), so it is not one leak.
+
 The largest processes by resident size are `systemd-journald` (46 MiB), then Android services
 of 14 to 19 MiB each: `minimediaservice`, `rild`, `mediaextractor`, `camera_service`, the camera
-provider. An AI appliance has no use for `rild` (the modem), `mediaextractor` or the OMX codec
-service; stopping them in the container is the first place to look for memory, one change per
-boot.
+provider. Most of that is shared libraries. Stopping eleven services the appliance does not use
+(`ril-daemon`, `gpsd`, `sec_gnss_service`, the DRM and CAS HALs, `mediaextractor`, `statsd`,
+`incidentd`, `traced`, `traced_probes`) freed 20 MiB, and every Asclepius test still passed. That
+is too little to be worth a boot-time change for now.
 
 ## Why no desktop shell
 
