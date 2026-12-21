@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs in the image chroot: replaces installed packages with the local builds in DIR (rootfs.sh
 # --debs, e.g. libhybris from hephaestus/libhybris.sh) and holds them so apt keeps them. Local
-# packages that are not installed (tests, extras) stay out. Does nothing for an empty DIR.
+# packages that are not installed (tests, extras) stay out, except PantheonOS's own (pantheon-*),
+# which no archive provides. Does nothing for an empty DIR.
 # Usage: local-debs.sh DIR
 set -eu
 
@@ -9,7 +10,10 @@ debs="" names=""
 for deb in "${1:?folder}"/*.deb; do
   [ -e "$deb" ] || continue
   name="$(dpkg-deb -f "$deb" Package)"
-  dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q 'ok installed' || continue
+  case "$name" in
+    pantheon-*) ;;
+    *) dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q 'ok installed' || continue ;;
+  esac
   debs="$debs $deb" names="$names $name"
 done
 [ -n "$debs" ] || exit 0

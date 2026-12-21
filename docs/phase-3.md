@@ -13,7 +13,7 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 | Charging | works, capped at 80 % | the kernel charges on its own over USB; `pantheon-charge-limit.service` sets the cap at boot. See below |
 | Audio and microphone | work | PulseAudio with the droid module on the vendor audio HAL; tested by playing a tone on the speaker and finding it in the microphone recording. See below |
 | Bluetooth | works with a kernel patch | `bluebinder` passes HCI from the vendor HAL to BlueZ; the controller has the phone's own address and a scan found a PC at -47 dBm. See below |
-| Camera | not started | `lxc-net` and `sensorfwd` units fail at boot |
+| Camera | works as root | front and back cameras give frames through GStreamer's `droidcamsrc`, with a 32-bit `minimediaservice`; needs root (`/dev/hwbinder`). See below |
 
 ## Findings
 
@@ -163,6 +163,42 @@ Then three start-up races:
 `DevicePolicy=strict` blocks `lxc-attach` even with `ExecStartPre=+`. Droidian's
 `bluebinder_post.sh` also needs the address and calls the F13's `droid-get-bt-address.sh`.
 
+### Camera: a 32-bit camera service
+
+GStreamer's `droidcamsrc` (`gstreamer1.0-droid`, armhf) talks to droidmedia's `minimediaservice`
+in the container, which hosts Android's camera service and talks to Samsung's camera HAL. Three
+things stood in the way:
+
+1. **The library path.** The armhf process loaded the 64-bit `libicuuc.so` from an APEX and the
+   vendor's `libcodec2_vndk.so`, whose `GraphicBufferMapper::lock` has an older signature. The
+   working `HYBRIS_LD_LIBRARY_PATH` lists Android's 32-bit runtime first and `/system/lib` before
+   `/vendor/lib`:
+   `/android/apex/com.android.i18n/lib:/android/apex/com.android.runtime/lib/bionic:/system/lib:/vendor/lib/vndk:/vendor/lib:/odm/lib`.
+2. **The preview pipeline.** `droidcamsrc` builds its preview from `appsrc`, `videoconvert` and
+   `appsink`. Without `gstreamer1.0-plugins-base` it fails silently before PAUSED; the recipe now
+   installs base, good (`jpegenc`) and the tools.
+3. **A 32-bit gralloc mapper.** The camera opened, then the image's 64-bit `minimediaservice`
+   aborted on the first frame: `gralloc-mapper is missing`. The F13's vendor ships only
+   `/vendor/lib/hw/android.hardware.graphics.mapper@4.0-impl.so`, and only a 32-bit process can
+   load it. droidmedia builds the service 32-bit only up to Android 11.
+   `hephaestus/minimedia32.sh` builds it 32-bit from a Halium 14 tree and packages it with the 14
+   libraries the image lacks (`pantheon-minimedia32`, in `/usr/lib/pantheon/system32`). The F13's
+   `android-mount` drop-in lays them over the container's `/system` with read-only overlays
+   (`30-pantheon-minimedia32.conf`). Without the package the mounts fail and the container keeps
+   the 64-bit service.
+
+Checked on the phone after a cold boot: the back camera (0) and the front camera (1) both saved
+JPEGs, about 8 frames a second into `jpegenc`. Frames come out in the sensor's orientation (90°).
+
+```sh
+sudo env HYBRIS_LD_LIBRARY_PATH=... gst-launch-1.0 -e droidcamsrc camera-device=0 \
+  ! video/x-raw,format=NV21 ! videoconvert ! jpegenc ! multifilesink location=/tmp/cam%03d.jpg
+```
+
+Still open: clients need root because `/dev/hwbinder` is `root:root 0600` on the host, nothing sets
+the library path yet, stills through `droidcamsrc`'s image pad are not tried, and there is no camera
+app (Horus).
+
 ## Next
 
-1. Camera.
+1. Run camera clients as the owner (hwbinder access and the library path), then Horus.
