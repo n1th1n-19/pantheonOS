@@ -6,7 +6,7 @@
 # Usage: local-debs.sh DIR
 set -eu
 
-debs="" names=""
+debs="" names="" native="$(dpkg --print-architecture)" added=""
 for deb in "${1:?folder}"/*.deb; do
   [ -e "$deb" ] || continue
   name="$(dpkg-deb -f "$deb" Package)"
@@ -15,6 +15,15 @@ for deb in "${1:?folder}"/*.deb; do
     *) dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q 'ok installed' || continue ;;
   esac
   debs="$debs $deb" names="$names $name"
+  # a package for another architecture (pantheon-athena is arm64) needs it added first
+  arch="$(dpkg-deb -f "$deb" Architecture)"
+  case " all $native $added " in
+    *" $arch "*) ;;
+    *)
+      dpkg --add-architecture "$arch"
+      added="$added $arch"
+      ;;
+  esac
 done
 [ -n "$debs" ] || exit 0
 # shellcheck disable=SC2086 # word splitting is the point: one argument per package
