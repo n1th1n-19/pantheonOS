@@ -1,0 +1,14 @@
+[Unit]
+Description=Thoth: wake phrase, spoken questions and spoken answers
+Documentation=https://github.com/n1th1n-19/pantheonOS/blob/main/docs/thoth.md
+ConditionPathExists=/usr/bin/thoth
+After=pulseaudio.service
+Wants=pulseaudio.service
+
+[Service]
+ExecStart=/usr/bin/thoth
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
