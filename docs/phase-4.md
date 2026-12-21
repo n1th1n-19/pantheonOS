@@ -22,11 +22,18 @@ gets 401, and a model too big for free memory is refused.
 | Step | State | Notes |
 |---|---|---|
 | 1. Athena build | works | `athena/build.sh` makes `pantheon-athena_13569_arm64.deb` in about 8 minutes; installed with `dpkg -i` on the phone |
-| 2 to 5 | not started | |
+| 2. Athena service | works | `pantheon-athena.service` starts at boot; the first request loads the model (8.5 s to the first answer), five idle minutes unload it |
+| 3 to 5 | not started | |
 
 Athena on Debian, measured with `llama-bench` (Qwen3.5 0.8B Q4_0, 8 threads, 2 runs): prompt
 60.5 tokens/s, generation 12.8 tokens/s, the same as under Android (60 and 11.7). `llama-server`
 was ready 6 s after start, answered a chat request at 12.6 tokens/s and used 1.3 GB.
+
+The service runs `llama-server` in router mode as a dynamic user, on 127.0.0.1:8080 only, with
+models in `/userdata/pantheon/models` (the root filesystem has 3 GB free, userdata 44 GB). The
+router itself uses 10 MB; it starts one child server per loaded model. With Qwen3.5 0.8B loaded
+the child used 1.3 GB, and after the idle timeout it fell to 140 MB and used memory went back from
+1372 to 739 MiB.
 
 The build turns OpenMP off: the cross toolchain's `libgomp` cannot be linked statically, and
 ggml's own thread pool gave the speeds above.

@@ -22,7 +22,7 @@ chmod 440 /etc/sudoers.d/pantheon
 chmod 755 /usr/lib/pantheon/usb-net.sh /usr/lib/pantheon/apex-mount.sh /usr/lib/pantheon/charge-limit.sh
 chmod 755 /usr/lib/pantheon/asclepius/*.sh
 ln -sf /usr/lib/pantheon/asclepius/asclepius.sh /usr/bin/asclepius
-systemctl enable ssh pantheon-usb-net.service pantheon-apex.service pantheon-charge-limit.service
+systemctl enable ssh pantheon-usb-net.service pantheon-apex.service pantheon-charge-limit.service pantheon-athena.service
 systemctl enable lxc@android.service 2>/dev/null || true
 # arm64 libraries for the AI engines next to the armhf base
 dpkg --add-architecture arm64
