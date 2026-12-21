@@ -1,0 +1,16 @@
+[Unit]
+Description=Apis: the PantheonOS system API on /run/apis/apis.sock
+Documentation=https://github.com/n1th1n-19/pantheonOS/blob/main/docs/apis.md
+ConditionPathExists=/usr/bin/apis
+After=pantheon-athena.service
+
+[Service]
+ExecStart=/usr/bin/apis serve --socket /run/apis/apis.sock
+RuntimeDirectory=apis
+RuntimeDirectoryMode=0755
+DynamicUser=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

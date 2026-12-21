@@ -22,7 +22,7 @@ chmod 440 /etc/sudoers.d/pantheon
 chmod 755 /usr/lib/pantheon/usb-net.sh /usr/lib/pantheon/apex-mount.sh /usr/lib/pantheon/charge-limit.sh
 chmod 755 /usr/lib/pantheon/asclepius/*.sh
 ln -sf /usr/lib/pantheon/asclepius/asclepius.sh /usr/bin/asclepius
-systemctl enable ssh pantheon-usb-net.service pantheon-apex.service pantheon-charge-limit.service pantheon-athena.service pantheon-hermes.service
+systemctl enable ssh pantheon-usb-net.service pantheon-apex.service pantheon-charge-limit.service pantheon-athena.service pantheon-hermes.service pantheon-apis.service
 systemctl --global enable pantheon-thoth.service
 systemctl enable lxc@android.service 2>/dev/null || true
 # lxc-net builds a bridge for container networking; the Android container shares the host's

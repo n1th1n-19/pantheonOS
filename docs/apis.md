@@ -5,7 +5,7 @@ all use the same calls. Android hides many of these; PantheonOS opens them, behi
 
 ## Transports
 
-- On the phone: D-Bus (`org.pantheon.*`) and JSON-RPC 2.0 on the Unix socket `/run/apis.sock`. The
+- On the phone: D-Bus (`org.pantheon.*`) and JSON-RPC 2.0 on the Unix socket `/run/apis/apis.sock`. The
   caller is identified with `SO_PEERCRED`.
 - From paired devices: HTTP and WebSocket through Hermes, with scoped tokens.
 - Command line: `apis <service>.<method> --json` on the phone, `hermod apis ...` from a PC.
@@ -51,6 +51,34 @@ disagree.
 
 Grants are per app or plugin, can be revoked, and appear in Saga. Callers over the network (Hermes
 tokens) get AI, read and notification scopes only. Control scopes stay on the phone.
+
+## What works now
+
+The `apis` daemon (`pantheon-apis.service`) serves the first methods on `/run/apis/apis.sock`, one
+JSON-RPC request per line. The spec is [apis/spec/openrpc.json](../apis/spec/openrpc.json) and
+`rpc.discover` returns it; a test fails when the spec and the served methods differ.
+
+| Method | Gives |
+|---|---|
+| `system.info` | kernel, host name, CPU count, uptime |
+| `memory.stats` | memory and swap from `/proc/meminfo`, in bytes |
+| `power.battery` | the power supply of type Battery: charge, status, health, temperature, voltage |
+| `power.thermal` | every thermal zone and its temperature |
+| `models.list` | Mimir's catalog, with whether each model is downloaded and fits in free memory |
+| `ai.chat` | a chat completion from Athena; the params are the OpenAI chat body, without streaming |
+
+```sh
+apis call power.battery
+apis call ai.chat '{"model":"qwen3.5-0.8b","messages":[{"role":"user","content":"Hi"}]}'
+```
+
+These methods are all in the normal level: any local user may call them, and the journal logs the
+caller's user and process id (from the kernel, `SO_PEERCRED`) with the method name, never the
+params. The daemon runs as an unprivileged dynamic user. On the F13 it uses under 1 MB of memory,
+and `ai.chat` answered at 12.3 tokens per second, the same as Hermes.
+
+Not yet: D-Bus, events, the Hermes bridge for paired devices, sensitive and privileged methods
+with grants, and generated SDKs.
 
 ## Phasing
 

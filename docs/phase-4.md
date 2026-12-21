@@ -27,6 +27,7 @@ gets 401, and a model too big for free memory is refused.
 | 4. Hermes | works | all three pass criteria, from the laptop over Wi-Fi; see [hermes.md](hermes.md) |
 | 5a. Metis | works | `metis tune` measured 4 to 8 threads and set 7; chat generation went from 9.5 to 12.1 tokens/s with Thoth listening ([metis.md](metis.md)) |
 | 5b. Thoth | works, not yet tried with a person speaking | `thoth/build.sh` makes `pantheon-thoth_1.13.8_arm64.deb` with the `thoth` daemon; wake phrase, question, answer from Hermes and the spoken answer work on the phone, about 4 s from the end of the question to the end of the spoken answer ([thoth.md](thoth.md)) |
+| 5c. Apis core | works | `pantheon-apis.service` serves system, memory, battery, thermal, model and chat methods on `/run/apis/apis.sock` from the spec in `apis/spec/openrpc.json`; under 1 MB of memory ([apis.md](apis.md)) |
 
 Athena on Debian, measured with `llama-bench` (Qwen3.5 0.8B Q4_0, 8 threads, 2 runs): prompt
 60.5 tokens/s, generation 12.8 tokens/s, the same as under Android (60 and 11.7). `llama-server`
