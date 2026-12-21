@@ -38,7 +38,7 @@ fn tune_benchmarks_athena_and_writes_the_best_thread_count() {
     let args = std::fs::read_to_string(d.join("args")).unwrap();
     // the same settings Athena serves with: flash attention and a q8_0 KV cache
     for a in [
-        "-t 4,",
+        "-t 4",
         "-fa 1",
         "-ctk q8_0",
         "-ctv q8_0",
