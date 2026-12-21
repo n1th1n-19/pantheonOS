@@ -1,0 +1,17 @@
+[package]
+name = "hermes"
+version = "0.1.0"
+description = "PantheonOS API gateway: token checks and memory checks in front of Athena"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mimir = { path = "../mimir" }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+reqwest = { version = "0.13", default-features = false, features = ["stream"] }
+serde_json = "1"
+
+[dev-dependencies]
+futures-util = "0.3"

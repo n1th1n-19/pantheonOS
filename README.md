@@ -79,7 +79,8 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Horus | camera and vision | 🟡 | `horus photo` takes upright photos from the front and back cameras; vision not started ([docs/horus.md](docs/horus.md)) |
 | Asclepius | hardware self-test | 🟢 | `asclepius` tests audio, Bluetooth, camera, charging, display, memory, touch and Wi-Fi; all pass on the F13 ([docs/asclepius.md](docs/asclepius.md)) |
 | Athena | AI engine | 🟡 | llama.cpp's `llama-server`, built for the phone by `athena/build.sh`; `pantheon-athena.service` serves models on 127.0.0.1 and loads them on demand; a 0.8B model answers at about 12.5 tokens/s ([docs/phase-4.md](docs/phase-4.md)) |
-| Thoth, Hermes, Zeus | voice, API, phone control | 🔴 | not started |
+| Hermes | API gateway | 🟡 | OpenAI-style API in front of Athena with tokens and a memory check; LAN only when opened, no TLS yet ([docs/hermes.md](docs/hermes.md)) |
+| Thoth, Zeus | voice, phone control | 🔴 | not started |
 | Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
 
 ### Known problems
