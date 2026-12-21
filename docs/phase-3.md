@@ -206,6 +206,17 @@ pantheon-camera-env gst-launch-1.0 -e droidcamsrc camera-device=0 \
 Horus takes upright photos on top of this ([horus.md](horus.md)). Still open: full-resolution stills
 through `droidcamsrc`'s image pad.
 
+### Asclepius: one test per part
+
+The phase ends when one test per part passes on the phone and idle memory is measured.
+`asclepius` runs those tests; see [asclepius.md](asclepius.md). On 2026-12-21 all eight parts
+passed on the F13 and idle memory was 585 MiB used, 3107 MiB available; the breakdown is in
+[ram-budget.md](ram-budget.md).
+
+While idle, the load average sits near 11 with the CPUs 95 % idle. Samsung's TrustZone driver
+threads (`tz_worker_thread` and others) wait in uninterruptible sleep, which Linux counts as load.
+They use no CPU.
+
 ## Next
 
 1. Horus vision, after Athena (phase 4); the camera service is in [horus.md](horus.md).

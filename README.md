@@ -77,6 +77,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Apollo | audio | 🟢 | PulseAudio on the vendor HAL; no volume keys or routing yet |
 | Janus | Bluetooth | 🟡 | BlueZ controller up at boot with the phone's own address; no pairing UI yet |
 | Horus | camera and vision | 🟡 | `horus photo` takes upright photos from the front and back cameras; vision not started ([docs/horus.md](docs/horus.md)) |
+| Asclepius | hardware self-test | 🟢 | `asclepius` tests audio, Bluetooth, camera, charging, display, memory, touch and Wi-Fi; all pass on the F13 ([docs/asclepius.md](docs/asclepius.md)) |
 | Athena, Thoth, Hermes, Zeus | AI engine, voice, API, phone control | 🔴 | not started |
 | Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
 

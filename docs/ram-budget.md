@@ -1,7 +1,7 @@
 # Memory budget
 
-Target for the Galaxy F13 (3.7 GB visible). These are estimates from typical component sizes;
-phase 3 replaces them with measurements.
+Target for the Galaxy F13 (3.7 GB visible). The table is the estimate from typical component sizes;
+the measurement from phase 3 follows it.
 
 | Part | Memory |
 |---|---|
@@ -18,6 +18,33 @@ phase 3 replaces them with measurements.
 | **Left for models** | **about 3.0 GB** |
 
 Under stock Android with the same AI stack in a chroot, about 1.9 GB was available.
+
+## Measured on the F13 (2026-12-21)
+
+Phase 3 image, 30 minutes after boot, nobody logged in to the screen, no compositor running,
+Wi-Fi connected, the camera service idle in the container. Asclepius's memory test reports
+`MemTotal - MemAvailable`:
+
+| | Memory |
+|---|---|
+| Used | 585 MiB |
+| Available | 3107 MiB of 3692 MiB |
+
+That is about 115 MiB over the estimate, before Ra and the AI services exist. From `/proc/meminfo`
+and `ps`:
+
+| Part | Memory |
+|---|---|
+| Kernel slab | 186 MiB (122 MiB of it cannot be reclaimed) |
+| Kernel stacks, page tables, vmalloc | about 73 MiB |
+| Private memory of all processes | 130 MiB |
+| The rest (driver memory `/proc/meminfo` does not itemise) | about 195 MiB |
+
+The largest processes by resident size are `systemd-journald` (46 MiB), then Android services
+of 14 to 19 MiB each: `minimediaservice`, `rild`, `mediaextractor`, `camera_service`, the camera
+provider. An AI appliance has no use for `rild` (the modem), `mediaextractor` or the OMX codec
+service; stopping them in the container is the first place to look for memory, one change per
+boot.
 
 ## Why no desktop shell
 
