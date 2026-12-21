@@ -36,6 +36,13 @@ teardown() { rm -rf "$T"; }
   [ ! -e "$T/out" ]
 }
 
+@test "dry run also keeps the static C API libraries for the Thoth daemon to link" {
+  run "$SCRIPT" --out "$T/out" --dry-run
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"--target sherpa-onnx-offline sherpa-onnx-offline-tts sherpa-onnx-keyword-spotter sherpa-onnx-c-api"* ]]
+  [[ "$output" == *"/out/lib"* ]]
+}
+
 @test "packages the programs as an arm64 deb under /usr/lib/pantheon/thoth" {
   mkdir -p "$T/bin"
   for p in sherpa-onnx-offline sherpa-onnx-offline-tts sherpa-onnx-keyword-spotter; do printf '%s' "$p" >"$T/bin/$p"; done

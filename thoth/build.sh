@@ -63,9 +63,11 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=Linux -DCMAKE
   -DBUILD_SHARED_LIBS=OFF -DSHERPA_ONNX_ENABLE_BINARY=ON -DSHERPA_ONNX_ENABLE_PORTAUDIO=OFF \
   -DSHERPA_ONNX_ENABLE_WEBSOCKET=OFF -DSHERPA_ONNX_ENABLE_PYTHON=OFF -DSHERPA_ONNX_ENABLE_TESTS=OFF \
   -DSHERPA_ONNX_BUILD_C_API_EXAMPLES=OFF -DCMAKE_EXE_LINKER_FLAGS=-static
-cmake --build build -j6 --target ${programs[*]}
+cmake --build build -j6 --target ${programs[*]} sherpa-onnx-c-api
 mkdir -p /out/bin
-for p in ${programs[*]}; do aarch64-linux-gnu-strip -o /out/bin/\$p build/bin/\$p; done"
+for p in ${programs[*]}; do aarch64-linux-gnu-strip -o /out/bin/\$p build/bin/\$p; done
+# the static libraries crates/thoth links through sherpa-onnx-sys (SHERPA_ONNX_LIB_DIR)
+rm -rf /out/lib && mkdir -p /out/lib && find build -name '*.a' -exec cp {} /out/lib/ \\;"
 out="$(realpath -m "$out")"
 # capped so the PC stays usable during the build
 run=(podman run --rm --cpus 6 --memory 6g -v "$out:/out:Z" docker.io/library/debian:trixie bash -c "$inside")
