@@ -24,11 +24,14 @@ no partition. Done on the F13 on 2026-12-21 over the USB link:
 gzip -1 -c rootfs.img | ssh pantheon@172.16.42.1 'gunzip | sudo tee /userdata/rootfs.img.new >/dev/null'
 sha256sum rootfs.img; ssh pantheon@172.16.42.1 sha256sum /userdata/rootfs.img.new
 
-# on the phone: carry over what the image does not have (Wi-Fi, SSH host keys, Hermes tokens)
+# on the phone: carry over what the image does not have (Wi-Fi, SSH host keys, Hermes tokens,
+# Metis's thread count, Thoth's token)
 sudo mkdir -p /mnt/newroot && sudo mount -o loop /userdata/rootfs.img.new /mnt/newroot
 sudo cp -a /etc/NetworkManager/system-connections/. /mnt/newroot/etc/NetworkManager/system-connections/
 sudo cp -a /etc/ssh/ssh_host_* /mnt/newroot/etc/ssh/
-sudo cp -a /etc/pantheon/hermes-tokens /mnt/newroot/etc/pantheon/
+sudo cp -a /etc/pantheon/hermes-tokens /etc/pantheon/athena.conf /mnt/newroot/etc/pantheon/
+sudo install -d -m 700 -o pantheon -g pantheon /mnt/newroot/home/pantheon/.config /mnt/newroot/home/pantheon/.config/pantheon
+sudo cp -a /home/pantheon/.config/pantheon/hermes-token /mnt/newroot/home/pantheon/.config/pantheon/
 sudo umount /mnt/newroot
 
 # swap and reboot; the old system stays as rootfs.img.old
@@ -37,7 +40,8 @@ sudo mv /userdata/rootfs.img.new /userdata/rootfs.img
 sudo systemctl reboot
 ```
 
-The copy took about 2 minutes over USB. After the reboot, run `asclepius`.
+The copy took about 2 minutes, over USB and over Wi-Fi alike. After the reboot, run `asclepius` as
+the pantheon user, not with sudo: the audio test needs that user's PulseAudio.
 
 To go back, swap `rootfs.img.old` in the same way. That needs SSH: a new image that does not boot
 far enough to start SSH can only be fixed by flashing in download mode (`osiris/install.sh`), which
