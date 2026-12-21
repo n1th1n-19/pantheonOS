@@ -13,7 +13,7 @@ phone's parts one at a time: display, touch, charging, Wi-Fi, audio, microphone,
 | Charging | works, capped at 80 % | the kernel charges on its own over USB; `pantheon-charge-limit.service` sets the cap at boot. See below |
 | Audio and microphone | work | PulseAudio with the droid module on the vendor audio HAL; tested by playing a tone on the speaker and finding it in the microphone recording. See below |
 | Bluetooth | works with a kernel patch | `bluebinder` passes HCI from the vendor HAL to BlueZ; the controller has the phone's own address and a scan found a PC at -47 dBm. See below |
-| Camera | works as root | front and back cameras give frames through GStreamer's `droidcamsrc`, with a 32-bit `minimediaservice`; needs root (`/dev/hwbinder`). See below |
+| Camera | works | front and back cameras give frames through GStreamer's `droidcamsrc`, with a 32-bit `minimediaservice`; the owner runs clients through `pantheon-camera-env`. See below |
 
 ## Findings
 
@@ -190,15 +190,22 @@ things stood in the way:
 Checked on the phone after a cold boot: the back camera (0) and the front camera (1) both saved
 JPEGs, about 8 frames a second into `jpegenc`. Frames come out in the sensor's orientation (90°).
 
+Camera clients run as the owner. The owner is in `video`, which a udev rule gives `/dev/hwbinder`
+(without it droidmedia aborts while GStreamer scans the plugin, and GStreamer then blacklists
+`droidcamsrc` in `~/.cache/gstreamer-1.0`) and `/dev/ion` (without it the client crashes mapping the
+first frame). The container has its own `/dev`, so Android's services are unaffected; any member of
+`video` can reach every hardware service over hwbinder, and only the owner is one.
+`pantheon-camera-env` sets the library path above for one command, because the display stack loads
+the vendor EGL with the default path:
+
 ```sh
-sudo env HYBRIS_LD_LIBRARY_PATH=... gst-launch-1.0 -e droidcamsrc camera-device=0 \
+pantheon-camera-env gst-launch-1.0 -e droidcamsrc camera-device=0 \
   ! video/x-raw,format=NV21 ! videoconvert ! jpegenc ! multifilesink location=/tmp/cam%03d.jpg
 ```
 
-Still open: clients need root because `/dev/hwbinder` is `root:root 0600` on the host, nothing sets
-the library path yet, stills through `droidcamsrc`'s image pad are not tried, and there is no camera
-app (Horus).
+Still open: stills through `droidcamsrc`'s image pad are not tried, frames are not rotated, and there
+is no camera app (Horus).
 
 ## Next
 
-1. Run camera clients as the owner (hwbinder access and the library path), then Horus.
+1. Horus: still capture, rotation, and a first vision pipeline on camera frames.

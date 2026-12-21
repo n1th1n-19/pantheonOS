@@ -106,7 +106,7 @@ FAKE
 
 @test "the owner can use the sound devices and their user services start at boot" {
   s="$REPO/osiris/rootfs/setup.sh"
-  grep -q -- "--groups sudo,audio pantheon" "$s"
+  grep -qE -- "--groups [a-z,]*audio[a-z,]* pantheon" "$s"
   grep -q "/var/lib/systemd/linger/pantheon" "$s"
 }
 
@@ -126,4 +126,16 @@ FAKE
   for p in gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good; do
     grep -qx "      - $p" "$REPO/osiris/rootfs/pantheon.yaml"
   done
+}
+
+@test "the video group may use hwbinder and ion, which droid camera clients need" {
+  # without hwbinder droidmedia aborts while GStreamer scans the plugin; without ion the client
+  # crashes mapping the first frame. The container has its own /dev, so Android is unaffected.
+  r="$REPO/osiris/rootfs/overlay/etc/udev/rules.d/70-pantheon-camera.rules"
+  grep -qx 'KERNEL=="hwbinder", GROUP="video", MODE="0660"' "$r"
+  grep -qx 'KERNEL=="ion", GROUP="video", MODE="0660"' "$r"
+}
+
+@test "the owner is in the video group, so camera clients run without root" {
+  grep -q -- "--groups sudo,audio,video pantheon" "$REPO/osiris/rootfs/setup.sh"
 }

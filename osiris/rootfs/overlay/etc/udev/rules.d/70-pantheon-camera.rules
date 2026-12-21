@@ -1,0 +1,4 @@
+# Droid camera clients (GStreamer's droidcamsrc) need hwbinder for droidmedia and ion to map frames.
+# Only the owner is in video. The Android container has its own /dev, so its services are unaffected.
+KERNEL=="hwbinder", GROUP="video", MODE="0660"
+KERNEL=="ion", GROUP="video", MODE="0660"

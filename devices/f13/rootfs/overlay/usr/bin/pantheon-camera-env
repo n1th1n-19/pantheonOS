@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs a camera client (e.g. gst-launch-1.0 droidcamsrc ...) with the library path the F13's camera
+# stack needs: Android's 32-bit runtime first, /system/lib before /vendor/lib (the vendor's
+# libcodec2_vndk does not match the system's libui). Only for camera clients: the display stack
+# loads the vendor EGL and keeps the default path.
+HYBRIS_LD_LIBRARY_PATH=/android/apex/com.android.i18n/lib:/android/apex/com.android.runtime/lib/bionic:/system/lib:/vendor/lib/vndk:/vendor/lib:/odm/lib
+export HYBRIS_LD_LIBRARY_PATH
+exec "$@"
