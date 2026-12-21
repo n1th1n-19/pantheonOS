@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Osiris: cross-builds PantheonOS's own programs (horus, mimir, hermes, metis, apis) as static armhf binaries
+# Osiris: cross-builds PantheonOS's own programs (horus, mimir, hermes, metis, apis, eos) as static armhf binaries
 # and packages them as pantheon-tools (/usr/bin). Feed the .deb to osiris/rootfs.sh --debs.
 #
 # Usage: tools.sh [--out DIR] [--dry-run]
@@ -14,7 +14,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$HOME/.cache/pantheon/osiris/tools" dry_run=0
 version="${PANTHEON_TOOLS_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' "$repo/crates/hermes/Cargo.toml")}"
 target=armv7-unknown-linux-musleabihf
-tools=(horus mimir hermes metis apis)
+tools=(horus mimir hermes metis apis eos)
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -37,8 +37,8 @@ package() {
   for t in "${tools[@]}"; do
     install -D -m 755 "$bin/$t" "$data/usr/bin/$t"
   done
-  mkdeb "$data" pantheon-tools "$version" armhf "PantheonOS programs: horus, mimir, hermes, metis, apis" \
-    "Camera (Horus), model manager (Mimir), API gateway (Hermes), tuning (Metis) and system API (Apis), statically linked." \
+  mkdeb "$data" pantheon-tools "$version" armhf "PantheonOS programs: horus, mimir, hermes, metis, apis, eos" \
+    "Camera (Horus), model manager (Mimir), API gateway (Hermes), tuning (Metis), system API (Apis) and boot splash (Eos), statically linked." \
     "$out/pantheon-tools_${version}_armhf.deb"
   rm -rf "$data"
   echo "osiris: $out/pantheon-tools_${version}_armhf.deb"

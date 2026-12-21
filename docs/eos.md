@@ -1,0 +1,56 @@
+# Eos: the boot splash
+
+Eos shows the PantheonOS logo while the phone boots: five columns under a roof, on a base line, in
+off-white on black. When the display is ready, the columns dip and stand again from the centre out,
+and the word "pantheon" fades in. The logo then holds, with a smaller ripple every 4 seconds, until
+Ra takes the screen.
+
+## How the screen is reached
+
+On the F13 the kernel's framebuffer cannot be drawn on: `/dev/fb0` exists, but reads and writes fail
+with `No such device`, because Samsung's display driver only shows buffers that hwcomposer hands it.
+So nothing of ours can draw until Android's hwcomposer service runs in the Halium container. On the
+F13 that happens about 35 s after power on.
+
+| Time from power on (F13) | On the screen |
+|---|---|
+| 0 to about 35 s | the bootloader's `logo.jpg` from the `up_param` partition |
+| about 35 s | `pantheon-eos.service` starts `phoc` with Eos as its first client |
+| until Ra starts | Eos |
+
+The first frame Eos draws is the same picture as `eos still`, the logo without the word. Putting
+that picture in `up_param` as `logo.jpg` hides the handover. Until that is done, the Samsung logo
+shows for the first 35 s.
+
+## Service
+
+`pantheon-eos.service` waits for a running hwcomposer service
+(`/usr/lib/pantheon/wait-hwcomposer.sh` matches any version), then runs:
+
+```sh
+phoc -E "/usr/bin/eos run"
+```
+
+with `WLR_BACKENDS=hwcomposer,libinput` and `EGL_PLATFORM=hwcomposer`. The Wayland socket is in
+`/run/pantheon-display`. Eos is a full-screen layer-shell surface. It redraws only the logo's area,
+and only while the logo moves; between ripples it sleeps.
+
+On the F13, phoc uses about 65 MB and Eos 12 MB.
+
+## Commands
+
+```sh
+eos run                         # show the splash under the running Wayland compositor
+eos still OUT.ppm [W H]         # write the first frame; default 1080 2408
+eos frame T OUT.ppm [W H]       # write the frame at T seconds
+```
+
+The word is a greyscale image, `crates/eos/assets/word.pgm`, rendered from Inter Medium (SIL Open
+Font License 1.1) by `crates/eos/assets/word.sh`, so the phone needs no font engine.
+
+## Not done yet
+
+- `logo.jpg` and the bootloader warning in `up_param`: a separate step, because `up_param` is a
+  bootloader partition. It needs a verified backup and the owner's go-ahead.
+- Stopping Eos when Ra starts. Ra does not exist yet, so the splash stays on screen.
+- Shutdown and charging screens.
