@@ -4,6 +4,8 @@
 # sherpa-onnx-offline (speech to text), sherpa-onnx-offline-tts (text to speech) and
 # sherpa-onnx-keyword-spotter (wake phrase). They are fully static: the root filesystem is armhf with
 # no arm64 C library, and sherpa-onnx's "static" release still needs one (/lib/ld-linux-aarch64.so.1).
+# Pinned to the last 1.x release: 2.0 dropped espeak-ng, and its lexicon replacement skips any word
+# it does not know (names, model names), which an assistant cannot do.
 # sherpa-onnx's CMake fetches its static ONNX Runtime and other dependencies, pinned by hash.
 #
 # Usage: build.sh [--out DIR] [--dry-run]
@@ -38,7 +40,7 @@ while [ $# -gt 0 ]; do
       ;;
     --dry-run) dry_run=1 ;;
     *)
-      sed -n '9,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+      sed -n '11,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
       exit 2
       ;;
   esac
