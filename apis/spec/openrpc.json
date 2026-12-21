@@ -1,0 +1,128 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "Apis: the PantheonOS system API",
+    "version": "0.1.0",
+    "description": "JSON-RPC 2.0, one request per line, on the Unix socket /run/apis/apis.sock. See docs/apis.md.",
+    "license": { "name": "GPL-3.0-only" }
+  },
+  "methods": [
+    {
+      "name": "rpc.discover",
+      "summary": "This document.",
+      "params": [],
+      "result": { "name": "spec", "schema": { "type": "object" } }
+    },
+    {
+      "name": "system.info",
+      "summary": "Kernel, host name, CPU count and uptime.",
+      "params": [],
+      "result": {
+        "name": "info",
+        "schema": {
+          "type": "object",
+          "required": ["kernel", "hostname", "cpus", "uptime_s"],
+          "properties": {
+            "kernel": { "type": "string" },
+            "hostname": { "type": "string" },
+            "cpus": { "type": "integer" },
+            "uptime_s": { "type": "number" }
+          }
+        }
+      }
+    },
+    {
+      "name": "memory.stats",
+      "summary": "Memory and swap (zram) from /proc/meminfo, in bytes.",
+      "params": [],
+      "result": {
+        "name": "memory",
+        "schema": {
+          "type": "object",
+          "required": ["total", "available", "swap_total", "swap_free"],
+          "properties": {
+            "total": { "type": "integer" },
+            "available": { "type": "integer" },
+            "swap_total": { "type": "integer" },
+            "swap_free": { "type": "integer" }
+          }
+        }
+      }
+    },
+    {
+      "name": "power.battery",
+      "summary": "The first power supply of type Battery. Error -32000 when the phone reports none.",
+      "params": [],
+      "result": {
+        "name": "battery",
+        "schema": {
+          "type": "object",
+          "required": ["capacity", "status"],
+          "properties": {
+            "capacity": { "type": "integer", "description": "percent" },
+            "status": { "type": "string", "description": "Charging, Discharging, Full, Not charging, Unknown" },
+            "health": { "type": "string" },
+            "temp_c": { "type": "number" },
+            "voltage_v": { "type": "number" }
+          }
+        }
+      }
+    },
+    {
+      "name": "power.thermal",
+      "summary": "Every thermal zone with its temperature.",
+      "params": [],
+      "result": {
+        "name": "zones",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["zone", "type", "temp_c"],
+            "properties": {
+              "zone": { "type": "string" },
+              "type": { "type": "string" },
+              "temp_c": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "models.list",
+      "summary": "Mimir's catalog: whether each model is downloaded and whether it fits in free memory with its default context and a q8_0 KV cache.",
+      "params": [],
+      "result": {
+        "name": "models",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "job", "bytes", "license", "downloaded", "fits", "need"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "job": { "type": "string" },
+              "bytes": { "type": "integer" },
+              "license": { "type": "string" },
+              "downloaded": { "type": "boolean" },
+              "fits": { "type": "boolean" },
+              "need": { "type": "integer", "description": "bytes of memory the model needs" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ai.chat",
+      "summary": "A chat completion from Athena. Params and result are the OpenAI chat completions body and answer; stream is not supported.",
+      "params": [
+        { "name": "model", "required": true, "schema": { "type": "string" } },
+        { "name": "messages", "required": true, "schema": { "type": "array" } },
+        { "name": "max_tokens", "schema": { "type": "integer" } }
+      ],
+      "paramStructure": "by-name",
+      "result": { "name": "completion", "schema": { "type": "object" } }
+    }
+  ]
+}

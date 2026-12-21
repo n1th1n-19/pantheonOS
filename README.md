@@ -82,6 +82,7 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Hermes | API gateway | 🟡 | OpenAI-style API in front of Athena with tokens and a memory check; LAN only when opened, no TLS yet ([docs/hermes.md](docs/hermes.md)) |
 | Thoth | voice | 🟡 | `pantheon-thoth.service` answers "Hey Pantheon" questions out loud through Hermes, all on the phone; tested with the phone's own speaker, not yet with a person ([docs/thoth.md](docs/thoth.md)) |
 | Metis | per-phone tuning | 🟡 | `metis tune` measures llama.cpp thread counts under the phone's real load and sets Athena's; 7 of 8 on the F13 ([docs/metis.md](docs/metis.md)) |
+| Apis | system API | 🟡 | `apis` daemon on a Unix socket: system, memory, battery, thermal, models and chat methods from an OpenRPC spec; no D-Bus, events or permission grants yet ([docs/apis.md](docs/apis.md)) |
 | Zeus | phone control | 🔴 | not started |
 | Gaia, Anubis, Nemesis | setup, security, kill switch | 🔴 | not started |
 
