@@ -1,0 +1,11 @@
+[package]
+name = "eos"
+version = "0.1.0"
+description = "PantheonOS boot splash: the logo animation, drawn under phoc"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+smithay-client-toolkit = { version = "0.21", default-features = false }
+wayland-client = "0.31"

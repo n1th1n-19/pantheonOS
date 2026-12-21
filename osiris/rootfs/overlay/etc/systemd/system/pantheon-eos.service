@@ -1,0 +1,19 @@
+[Unit]
+Description=Eos: the boot splash, drawn under phoc until Ra takes the screen
+Documentation=https://github.com/n1th1n-19/pantheonOS/blob/main/docs/eos.md
+ConditionPathExists=/usr/bin/eos
+After=lxc@android.service pantheon-apex.service
+
+[Service]
+Environment=XDG_RUNTIME_DIR=/run/pantheon-display
+Environment=WLR_BACKENDS=hwcomposer,libinput
+Environment=EGL_PLATFORM=hwcomposer
+RuntimeDirectory=pantheon-display
+RuntimeDirectoryMode=0700
+ExecStartPre=/usr/lib/pantheon/wait-hwcomposer.sh
+ExecStart=/usr/bin/phoc -E "/usr/bin/eos run"
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target

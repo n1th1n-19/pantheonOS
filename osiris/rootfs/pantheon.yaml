@@ -44,6 +44,7 @@ actions:
       - curl
       - bzip2
       - less
+      - phoc
 
   - action: overlay
     description: local package builds (rootfs.sh --debs; empty without it)
