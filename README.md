@@ -85,7 +85,8 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 
 ### Known problems
 
-- `lxc-net` and `sensorfwd` fail at every boot; `lxc-android-notify` aborts.
+- `sensorfwd` fails once at boot and comes up on its restart; a helper run by `lxc-android-notify`
+  aborts and the script carries on.
 
 ## Why
 

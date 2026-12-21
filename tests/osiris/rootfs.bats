@@ -149,3 +149,7 @@ FAKE
 @test "the recipe installs curl, which mimir pull downloads models with" {
   grep -qx "      - curl" "$REPO/osiris/rootfs/pantheon.yaml"
 }
+
+@test "lxc-net is masked: the Android container uses the host network and kernels lack bridges" {
+  grep -qx 'systemctl mask lxc-net.service' "$REPO/osiris/rootfs/setup.sh"
+}
