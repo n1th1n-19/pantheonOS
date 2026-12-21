@@ -1,4 +1,4 @@
-use thoth::{Config, Endpointer, Turn, answer, chat_body, spoken};
+use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken};
 
 #[test]
 fn a_pause_after_speech_ends_the_turn() {
@@ -79,4 +79,31 @@ fn config_has_generic_defaults_and_reads_key_values() {
     assert_eq!(c.source, "source.droid");
     assert_eq!(c.sink, "sink.primary-out");
     assert_eq!(c.model, "lfm2.5-1.2b");
+}
+
+#[test]
+fn spoken_answers_are_short_and_skip_thinking() {
+    let b = chat_body("qwen3.5-0.8b", "hi");
+    assert_eq!(b["max_tokens"], 120);
+    assert_eq!(b["chat_template_kwargs"]["enable_thinking"], false);
+}
+
+#[test]
+fn keeps_the_last_seconds_so_the_question_is_not_cut() {
+    // 10 samples per second keeps the numbers readable
+    let mut p = PreRoll::new(10, 3.0);
+    p.push(&(0..25).map(|i| i as f32).collect::<Vec<_>>());
+    p.push(&(25..40).map(|i| i as f32).collect::<Vec<_>>());
+    assert_eq!(p.recent(), (10..40).map(|i| i as f32).collect::<Vec<_>>());
+}
+
+#[test]
+fn the_model_knows_a_question_may_start_with_the_wake_phrase() {
+    let b = chat_body("m", "Hey, Pandhien, what time is it?");
+    assert!(
+        b["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("wake phrase")
+    );
 }

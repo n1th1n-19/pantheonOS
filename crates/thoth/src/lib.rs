@@ -90,13 +90,43 @@ impl Endpointer {
     }
 }
 
+/// The last few seconds of microphone audio. The keyword spotter reports the wake phrase a
+/// moment after it was said, so the question starts in this audio, not after the detection.
+pub struct PreRoll {
+    keep: usize,
+    buf: std::collections::VecDeque<f32>,
+}
+
+impl PreRoll {
+    pub fn new(rate: usize, seconds: f32) -> PreRoll {
+        let keep = (rate as f32 * seconds) as usize;
+        PreRoll {
+            keep,
+            buf: std::collections::VecDeque::with_capacity(keep),
+        }
+    }
+
+    pub fn push(&mut self, samples: &[f32]) {
+        self.buf.extend(samples);
+        let extra = self.buf.len().saturating_sub(self.keep);
+        self.buf.drain(..extra);
+    }
+
+    pub fn recent(&self) -> Vec<f32> {
+        self.buf.iter().copied().collect()
+    }
+}
+
 /// The chat request for one spoken question.
 pub fn chat_body(model: &str, question: &str) -> Value {
     json!({
         "model": model,
         "stream": false,
+        "max_tokens": 120,
+        // thinking would spend the reply time before a word is spoken
+        "chat_template_kwargs": {"enable_thinking": false},
         "messages": [
-            {"role": "system", "content": "You are a voice assistant on a phone. Answer in one or two short sentences of plain speech."},
+            {"role": "system", "content": "You are a voice assistant on a phone. The question was spoken and may start with the wake phrase, which you can ignore. Answer in one or two short sentences of plain speech."},
             {"role": "user", "content": question},
         ],
     })

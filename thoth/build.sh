@@ -71,9 +71,13 @@ for p in ${programs[*]}; do aarch64-linux-gnu-strip -o /out/bin/\$p build/bin/\$
 rm -rf /out/lib && mkdir -p /out/lib && find build -name '*.a' -exec cp {} /out/lib/ \\;
 rustup target add aarch64-unknown-linux-gnu
 export SHERPA_ONNX_LIB_DIR=/out/lib CARGO_HOME=/out/cargo-home CARGO_TARGET_DIR=/out/cargo
-export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc RUSTFLAGS='-C target-feature=+crt-static'
+# sherpa-onnx-sys links libstdc++ as a shared library, which would leave the program needing
+# libstdc++.so.6; with the .so out of the way and the archives in one group, it is fully static
+mv /usr/lib/gcc-cross/aarch64-linux-gnu/14/libstdc++.so /usr/lib/gcc-cross/aarch64-linux-gnu/14/libstdc++.so.off
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc RUSTFLAGS='-C target-feature=+crt-static -C link-arg=-Wl,--start-group -C link-arg=-l:libstdc++.a -C link-arg=-l:libgcc.a -C link-arg=-l:libgcc_eh.a -C link-arg=-l:libc.a -C link-arg=-Wl,--end-group'
 cd /repo && cargo build --locked --release -p thoth --features engine --target aarch64-unknown-linux-gnu
-aarch64-linux-gnu-strip -o /out/bin/thoth /out/cargo/aarch64-unknown-linux-gnu/release/thoth"
+aarch64-linux-gnu-strip -o /out/bin/thoth /out/cargo/aarch64-unknown-linux-gnu/release/thoth
+if aarch64-linux-gnu-readelf -d /out/bin/thoth | grep NEEDED; then echo 'thoth is not static' >&2; exit 1; fi"
 out="$(realpath -m "$out")"
 # capped so the PC stays usable during the build
 # Debian's own rustc (1.85) is older than the workspace needs; this image is trixie with rustup

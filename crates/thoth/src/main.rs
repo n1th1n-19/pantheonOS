@@ -10,7 +10,7 @@ use sherpa_onnx::{
 use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::time::Instant;
-use thoth::{Config, Endpointer, Turn, answer, chat_body, spoken};
+use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken};
 
 const RATE: i32 = 16000;
 // Silero VAD takes 512-sample windows at 16 kHz
@@ -164,17 +164,35 @@ fn ask(cfg: &Config, token: &str, question: &str) -> Result<String, String> {
     answer(&body).ok_or_else(|| "no answer in the reply".into())
 }
 
-fn question(voice: &Voice, mic: &mut impl Read) -> Option<Vec<f32>> {
+/// Records until the question ends and returns only its speech: Moonshine gives back nothing
+/// when a second or more of silence comes before the words. `start` is the audio from just
+/// before the wake phrase was detected.
+fn question(voice: &Voice, start: Vec<f32>, mic: &mut impl Read) -> Option<Vec<f32>> {
     voice.vad.reset();
-    let mut heard = Vec::new();
+    let mut speech = Vec::new();
     let mut end = Endpointer::new(WINDOW_MS);
+    let mut early = start
+        .chunks(WINDOW)
+        .map(<[f32]>::to_vec)
+        .collect::<Vec<_>>()
+        .into_iter();
     loop {
-        let w = window(mic)?;
+        let w = match early.next() {
+            Some(w) => w,
+            None => window(mic)?,
+        };
         voice.vad.accept_waveform(&w);
-        heard.extend_from_slice(&w);
-        match end.push(voice.vad.detected()) {
+        let turn = end.push(voice.vad.detected());
+        if turn == Turn::Done {
+            voice.vad.flush();
+        }
+        while let Some(seg) = voice.vad.front() {
+            speech.extend_from_slice(seg.samples());
+            voice.vad.pop();
+        }
+        match turn {
             Turn::Listening => {}
-            Turn::Done => return Some(heard),
+            Turn::Done => return Some(speech),
             Turn::NothingSaid => return None,
         }
     }
@@ -196,6 +214,7 @@ fn main() {
             std::process::exit(1);
         }
     };
+    let debug = std::env::var_os("THOTH_DEBUG").is_some();
     eprintln!("thoth: listening on {}", cfg.source);
     loop {
         let Ok(mut rec) = listen(&cfg.source) else {
@@ -204,10 +223,21 @@ fn main() {
         };
         let mut mic = rec.stdout.take().expect("piped stdout");
         let wake = voice.kws.create_stream();
+        let mut recent = PreRoll::new(RATE as usize, 3.0);
+        let (mut peak, mut n) = (0f32, 0u32);
         let heard = loop {
             let Some(w) = window(&mut mic) else {
                 break None;
             };
+            if debug {
+                peak = w.iter().fold(peak, |m, s| m.max(s.abs()));
+                n += 1;
+                if n * WINDOW_MS >= 2000 {
+                    eprintln!("thoth: microphone peak {peak:.3}");
+                    (peak, n) = (0.0, 0);
+                }
+            }
+            recent.push(&w);
             wake.accept_waveform(RATE, &w);
             while voice.kws.is_ready(&wake) {
                 voice.kws.decode(&wake);
@@ -216,13 +246,16 @@ fn main() {
                 && !r.keyword.is_empty()
             {
                 eprintln!("thoth: heard {:?}", r.keyword);
-                break question(&voice, &mut mic);
+                break question(&voice, recent.recent(), &mut mic);
             }
         };
         // the speaker must not be heard as the next question
         let _ = rec.kill();
         let _ = rec.wait();
         let Some(audio) = heard else { continue };
+        if debug {
+            sherpa_onnx::write("/tmp/thoth-question.wav", &audio, RATE);
+        }
         let t = Instant::now();
         let s = voice.asr.create_stream();
         s.accept_waveform(RATE, &audio);
@@ -250,5 +283,9 @@ fn main() {
             t.elapsed().as_secs_f32()
         );
         say(&voice, &cfg.sink, &reply);
+        eprintln!(
+            "thoth: spoken ({:.1} s after the question)",
+            t.elapsed().as_secs_f32()
+        );
     }
 }

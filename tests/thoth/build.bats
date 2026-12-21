@@ -51,6 +51,12 @@ teardown() { rm -rf "$T"; }
   [[ "$output" == *"rustup target add aarch64-unknown-linux-gnu"* ]]
   [[ "$output" == *"SHERPA_ONNX_LIB_DIR=/out/lib"* ]]
   [[ "$output" == *"-C target-feature=+crt-static"* ]]
+  # sherpa-onnx-sys asks for libstdc++ as a shared library; only the archive may be found
+  [[ "$output" == *"libstdc++.so.off"* ]]
+  [[ "$output" == *"-l:libstdc++.a"* ]]
+  [[ "$output" == *"-l:libc.a"* ]]
+  # and the build fails if the program still names a shared library
+  [[ "$output" == *"aarch64-linux-gnu-readelf -d"* ]]
   [[ "$output" == *"-p thoth --features engine --target aarch64-unknown-linux-gnu"* ]]
 }
 
