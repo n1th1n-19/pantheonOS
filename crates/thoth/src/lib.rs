@@ -13,8 +13,9 @@ pub struct Config {
     pub hermes: String,
     pub model: String,
     pub models: String,
-    /// Keyword spotter phrase in the wake model's BPE pieces, with boost and threshold.
-    pub wake: String,
+    /// Keyword spotter phrase in the wake model's BPE pieces, with boost and threshold. Unset, it
+    /// is "Hey <name>" (see [`wake`]).
+    pub wake: Option<String>,
     /// Speaker number in the voice model.
     pub speaker: i32,
     /// The assistant's name, which the owner chooses (the wake phrase says it too).
@@ -29,9 +30,7 @@ impl Config {
             hermes: "http://127.0.0.1:8081".into(),
             model: "qwen3.5-0.8b".into(),
             models: "/userdata/pantheon/voice".into(),
-            // "HEY PANTHEON" in kws-gigaspeech-3.3m's pieces; at the default boost and threshold
-            // it was not detected on the F13
-            wake: "▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON".into(),
+            wake: None,
             // the clearest of LibriTTS-R speakers 0, 10, 50 and 100 in a speech to text round trip
             speaker: 100,
             name: "Pantheon".into(),
@@ -47,7 +46,7 @@ impl Config {
                 "HERMES" => c.hermes = v,
                 "MODEL" => c.model = v,
                 "MODELS" => c.models = v,
-                "WAKE" => c.wake = v,
+                "WAKE" => c.wake = Some(v),
                 "NAME" => c.name = v,
                 "SPEAKER" => c.speaker = v.parse().unwrap_or(c.speaker),
                 _ => {}
@@ -217,4 +216,118 @@ pub fn card_data(heard: &str, answer: &str) -> String {
     json!({"version": VERSION, "updateDataModel": {"surfaceId": CARD,
         "value": {"heard": heard, "answer": answer}}})
     .to_string()
+}
+
+/// The boost and threshold that made "Hey Pantheon" detectable on the F13 (docs/thoth.md).
+const WAKE_TUNING: &str = ":2.0 #0.15";
+
+/// "HEY PANTHEON" in kws-gigaspeech-3.3m's pieces, for when the name cannot be spelled.
+const DEFAULT_WAKE: &str = "▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON";
+
+/// The phrase to listen for: `WAKE` if set, else "Hey <name>" spelled with the keyword model's
+/// `pieces`, else "Hey Pantheon".
+pub fn wake(cfg: &Config, pieces: Option<&[(String, f32)]>) -> String {
+    cfg.wake
+        .clone()
+        .or_else(|| wake_for(pieces?, &cfg.name))
+        .unwrap_or_else(|| DEFAULT_WAKE.into())
+}
+
+/// The wake phrase "Hey <name>" in the keyword model's pieces, as `WAKE` takes it. `None` if the
+/// pieces cannot spell the name.
+pub fn wake_for(pieces: &[(String, f32)], name: &str) -> Option<String> {
+    let name = name.trim().to_uppercase();
+    if name.is_empty() {
+        return None;
+    }
+    let p = encode(pieces, &format!("HEY {name}"))?;
+    let label = name.split_whitespace().collect::<Vec<_>>().join("_");
+    Some(format!("{} {WAKE_TUNING} @HEY_{label}", p.join(" ")))
+}
+
+/// Splits `text` into the pieces with the best total score, as sentencepiece's unigram model
+/// does; each word starts with "▁". `None` if the pieces cannot spell it.
+pub fn encode(pieces: &[(String, f32)], text: &str) -> Option<Vec<String>> {
+    let s: String = text.split_whitespace().map(|w| format!("▁{w}")).collect();
+    // best[end]: the best total score of a split of s[..end], and its last piece (start, index)
+    let mut best: Vec<Option<(f32, usize, usize)>> = vec![None; s.len() + 1];
+    best[0] = Some((0.0, 0, 0));
+    for start in (0..s.len()).filter(|&i| s.is_char_boundary(i)) {
+        let Some((score, _, _)) = best[start] else {
+            continue;
+        };
+        for (k, (p, sc)) in pieces.iter().enumerate() {
+            if !p.is_empty() && s[start..].starts_with(p.as_str()) {
+                let (end, total) = (start + p.len(), score + sc);
+                if best[end].is_none_or(|(b, _, _)| total > b) {
+                    best[end] = Some((total, start, k));
+                }
+            }
+        }
+    }
+    let (mut out, mut end) = (vec![], s.len());
+    while end > 0 {
+        let (_, start, k) = best[end]?;
+        out.push(pieces[k].0.clone());
+        end = start;
+    }
+    out.reverse();
+    Some(out)
+}
+
+/// The normal pieces of a sentencepiece model file (the keyword model's `bpe.model`) with their
+/// scores. Control, unknown and user-defined pieces cannot spell a word, so they are left out.
+pub fn bpe_pieces(model: &[u8]) -> Option<Vec<(String, f32)>> {
+    let mut out = vec![];
+    let mut r = model;
+    while !r.is_empty() {
+        let (field, wire, value, rest) = proto_field(r)?;
+        r = rest;
+        if (field, wire) != (1, 2) {
+            continue;
+        }
+        // a piece with no type field is NORMAL (1)
+        let (mut piece, mut score, mut kind, mut p) = (None, 0.0, 1, value);
+        while !p.is_empty() {
+            let (f, w, v, rest) = proto_field(p)?;
+            p = rest;
+            match (f, w) {
+                (1, 2) => piece = Some(String::from_utf8(v.to_vec()).ok()?),
+                (2, 5) => score = f32::from_le_bytes(v.try_into().ok()?),
+                (3, 0) => kind = varint(v)?.0,
+                _ => {}
+            }
+        }
+        if kind == 1 {
+            out.push((piece?, score));
+        }
+    }
+    Some(out)
+}
+
+fn varint(b: &[u8]) -> Option<(u64, &[u8])> {
+    let mut v = 0u64;
+    for (i, &x) in b.iter().enumerate().take(10) {
+        v |= u64::from(x & 0x7f) << (7 * i);
+        if x & 0x80 == 0 {
+            return Some((v, &b[i + 1..]));
+        }
+    }
+    None
+}
+
+/// One protobuf field: (number, wire type, value bytes, the rest).
+fn proto_field(b: &[u8]) -> Option<(u64, u64, &[u8], &[u8])> {
+    let (key, b) = varint(b)?;
+    let (b, n) = match key & 7 {
+        0 => (b, b.len() - varint(b)?.1.len()),
+        1 => (b, 8),
+        2 => {
+            let (n, rest) = varint(b)?;
+            (rest, usize::try_from(n).ok()?)
+        }
+        5 => (b, 4),
+        _ => return None,
+    };
+    Some((key >> 3, key & 7, b.get(..n)?, &b[n..]))
 }

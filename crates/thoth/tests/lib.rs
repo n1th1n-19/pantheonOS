@@ -133,10 +133,14 @@ fn the_wake_phrase_is_not_sent_to_the_model() {
 #[test]
 fn the_wake_phrase_and_voice_are_settings_with_defaults() {
     let d = Config::parse("");
-    assert_eq!(d.wake, "▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON");
+    assert_eq!(d.wake, None);
+    assert_eq!(
+        thoth::wake(&d, None),
+        "▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON"
+    );
     assert_eq!(d.speaker, 100);
     let c = Config::parse("WAKE=▁O K ▁P ANT HE ON @OK_PANTHEON\nSPEAKER=10\n");
-    assert_eq!(c.wake, "▁O K ▁P ANT HE ON @OK_PANTHEON");
+    assert_eq!(c.wake.as_deref(), Some("▁O K ▁P ANT HE ON @OK_PANTHEON"));
     assert_eq!(c.speaker, 10);
     assert_eq!(Config::parse("SPEAKER=x").speaker, 100);
 }

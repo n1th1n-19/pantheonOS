@@ -82,13 +82,15 @@ Settings are in `/etc/pantheon/thoth.conf`:
 | `HERMES` | `http://127.0.0.1:8081` | where to ask |
 | `MODEL` | `qwen3.5-0.8b` | catalog id of the language model |
 | `MODELS` | `/userdata/pantheon/voice` | the voice models |
-| `WAKE` | `▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON` | wake phrase |
+| `WAKE` | "Hey" and `NAME` | wake phrase, in the keyword model's pieces |
 | `SPEAKER` | `100` | speaker number in the voice model |
 | `NAME` | `Pantheon` | the assistant's name, given to the language model |
 
-To rename the assistant, set `NAME` and a `WAKE` phrase that says the new name. "Hey Zero" is
-`WAKE=▁HE Y ▁ Z ER O :2.0 #0.15 @HEY_ZERO`; sentencepiece with the keyword model's `bpe.model`
-gives the pieces for other names.
+To rename the assistant, set `NAME`. Without `WAKE`, Thoth spells "Hey" and the name with the keyword
+model's `bpe.model` and logs the phrase at start (`thoth: wake phrase ▁HE Y ▁ Z ER O :2.0 #0.15
+@HEY_ZERO`). It picks the split with the best total score, as sentencepiece does; for 15 names it
+gave the same pieces as sentencepiece. A name the pieces cannot spell, such as one with a digit or an
+accented letter, falls back to "Hey Pantheon".
 
 `THOTH_DEBUG=1` logs the microphone level every 2 s and saves each question to
 `/tmp/thoth-question.wav`.
@@ -146,4 +148,4 @@ levels (peaks from 0.05 to 0.6). A person speaking to the phone has not been tes
 ## Next
 
 - A test with a person speaking, at a distance and with noise.
-- The wake phrase from the name chosen in Gaia, encoded with the model's BPE.
+- Gaia writing `NAME` from the "Name your assistant" step.

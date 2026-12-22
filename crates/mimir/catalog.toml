@@ -93,7 +93,7 @@ bytes = 17626723
 sha256 = "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a"
 license = "apache-2.0"
 # the -mobile export of this model crashes on the last part of a clip (docs/thoth.md)
-place = { "encoder.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "decoder.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/decoder-epoch-12-avg-2-chunk-16-left-64.onnx", "joiner.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "tokens.txt" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/tokens.txt" }
+place = { "encoder.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "decoder.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/decoder-epoch-12-avg-2-chunk-16-left-64.onnx", "joiner.onnx" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx", "tokens.txt" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/tokens.txt", "bpe.model" = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01/bpe.model" }
 
 [[voice]]
 id = "moonshine-tiny-en"
