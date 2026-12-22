@@ -72,8 +72,8 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Iris | Wi-Fi | 🟢 | NetworkManager |
 | Thor | power and battery | 🟡 | charge cap only |
 | Mimir | models | 🟡 | early Rust code |
-| Ra | interface | 🔴 | not started; `phoc` starts at boot with Eos |
-| Eos | boot animation | 🟡 | logo splash under `phoc` from about 35 s after power on; Samsung logo still shows before that ([docs/eos.md](docs/eos.md)) |
+| Ra | interface | 🟡 | Slint window with touch under `phoc`, placeholder screen; not started at boot yet ([docs/ra.md](docs/ra.md)) |
+| Eos | boot animation | 🟡 | the bootloader shows the PantheonOS logo from power on, then the animated splash under `phoc` from about 35 s ([docs/eos.md](docs/eos.md)) |
 | Apollo | audio | 🟢 | PulseAudio on the vendor HAL; no volume keys or routing yet |
 | Janus | Bluetooth | 🟡 | BlueZ controller up at boot with the phone's own address; no pairing UI yet |
 | Horus | camera and vision | 🟡 | `horus photo` takes upright photos from the front and back cameras; vision not started ([docs/horus.md](docs/horus.md)) |

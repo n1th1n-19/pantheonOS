@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Osiris: cross-builds PantheonOS's own programs (horus, mimir, hermes, metis, apis, eos) as static armhf binaries
+# Osiris: cross-builds PantheonOS's own programs (horus, mimir, hermes, metis, apis, eos, ra) as static armhf binaries
 # and packages them as pantheon-tools (/usr/bin). Feed the .deb to osiris/rootfs.sh --debs.
 #
 # Usage: tools.sh [--out DIR] [--dry-run]
@@ -14,7 +14,9 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$HOME/.cache/pantheon/osiris/tools" dry_run=0
 version="${PANTHEON_TOOLS_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' "$repo/crates/hermes/Cargo.toml")}"
 target=armv7-unknown-linux-musleabihf
-tools=(horus mimir hermes metis apis eos)
+tools=(horus mimir hermes metis apis eos ra)
+# Static musl has dlopen in libc.a, but Slint's font crate still asks the linker for -ldl.
+stub="$repo/target/musl-stub"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -37,8 +39,8 @@ package() {
   for t in "${tools[@]}"; do
     install -D -m 755 "$bin/$t" "$data/usr/bin/$t"
   done
-  mkdeb "$data" pantheon-tools "$version" armhf "PantheonOS programs: horus, mimir, hermes, metis, apis, eos" \
-    "Camera (Horus), model manager (Mimir), API gateway (Hermes), tuning (Metis), system API (Apis) and boot splash (Eos), statically linked." \
+  mkdeb "$data" pantheon-tools "$version" armhf "PantheonOS programs: horus, mimir, hermes, metis, apis, eos, ra" \
+    "Camera (Horus), model manager (Mimir), API gateway (Hermes), tuning (Metis), system API (Apis), boot splash (Eos) and interface (Ra), statically linked." \
     "$out/pantheon-tools_${version}_armhf.deb"
   rm -rf "$data"
   echo "osiris: $out/pantheon-tools_${version}_armhf.deb"
@@ -50,11 +52,14 @@ if [ -n "${PANTHEON_PACKAGE_ONLY:-}" ]; then
 fi
 
 build=(env CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER=rust-lld
+  "CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_RUSTFLAGS=-L $stub"
   cargo build --release --locked --target "$target")
 for t in "${tools[@]}"; do build+=(-p "$t"); done
 if [ "$dry_run" = 1 ]; then
   echo "${build[*]}"
   exit 0
 fi
+mkdir -p "$stub"
+[ -e "$stub/libdl.a" ] || ar rc "$stub/libdl.a"
 (cd "$repo" && "${build[@]}")
 package "$repo/target/$target/release"
