@@ -51,6 +51,11 @@ for f in logo.jpg booting_warning.jpg; do
   grep -qx "$f" "$work/order" || die "up_param.img has no $f; this phone's bootloader images differ"
 done
 
+# ImageMagick 6 (Debian, Ubuntu) has convert and identify instead of magick
+if ! command -v magick >/dev/null; then
+  magick() { if [ "$1" = identify ]; then identify "${@:2}"; else convert "$@"; fi; }
+fi
+
 size() { magick identify -format '%w %h\n' "$1"; }
 # Baseline JPEG, no metadata: the bootloader's decoder is simple.
 jpeg=(-strip -interlace none -type TrueColor -quality 100 -sampling-factor 1x1)

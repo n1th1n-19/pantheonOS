@@ -10,6 +10,12 @@ setup() {
   T="$(mktemp -d)"
   mkdir -p "$T/bin" "$T/src" "$T/backup"
   PATH="$T/bin:$PATH"
+  # ImageMagick 6 (Ubuntu CI) has convert and identify instead of magick
+  if ! command -v magick >/dev/null; then
+    # shellcheck disable=SC2016 # expands in the shim, not here
+    printf '#!/bin/sh\nif [ "$1" = identify ]; then shift; exec identify "$@"; fi\nexec convert "$@"\n' >"$T/bin/magick"
+    chmod +x "$T/bin/magick"
+  fi
   # fake eos: a grey still of the size asked for
   cat >"$T/bin/eos" <<'SH'
 #!/bin/sh
