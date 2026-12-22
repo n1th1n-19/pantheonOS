@@ -12,8 +12,8 @@ use std::os::unix::net::UnixStream;
 use std::process::{Child, Command, Stdio};
 use std::time::Instant;
 use thoth::{
-    Config, Endpointer, PreRoll, Turn, answer, card, card_data, chat_body, spoken, warm_body,
-    without_wake,
+    Config, Endpointer, PreRoll, Turn, answer, bpe_pieces, card, card_data, chat_body, spoken,
+    wake, warm_body, without_wake,
 };
 
 const RATE: i32 = 16000;
@@ -63,7 +63,12 @@ fn load(cfg: &Config) -> Result<Voice, String> {
     k.model_config.transducer.joiner = path(&d, "joiner.onnx");
     k.model_config.tokens = path(&d, "tokens.txt");
     k.model_config.num_threads = 1;
-    k.keywords_buf = Some(cfg.wake.clone());
+    let pieces = std::fs::read(format!("{d}/bpe.model"))
+        .ok()
+        .and_then(|m| bpe_pieces(&m));
+    let wake = wake(cfg, pieces.as_deref());
+    eprintln!("thoth: wake phrase {wake}");
+    k.keywords_buf = Some(wake);
     let kws = KeywordSpotter::create(&k).ok_or("keyword spotter did not load")?;
 
     let s = SileroVadModelConfig {
