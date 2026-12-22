@@ -37,6 +37,27 @@ Measured with a test build under `phoc` (2026-12-22):
 Touch was tested with a uinput touchscreen; the panel's own touch goes through the same `libinput`
 path in `phoc`.
 
+## At boot
+
+`phoc` exits when the program given to `-E` exits, so it runs on its own in
+`pantheon-phoc.service`, and Eos and Ra are its clients (`BindsTo=`, so they stop with it).
+
+`pantheon-ra.service` is `Type=notify`: Ra tells systemd it is ready once its first frame is
+committed. Then `hand-over.sh` stops Eos, but not before Eos has been on screen for 3 seconds
+(`PANTHEON_SPLASH_SECONDS`), so the logo animation is never cut short. Ra is on the `Top` layer,
+under Eos, so the screen goes straight from the splash to Ra.
+
+On the F13 (2026-12-22): phoc and Eos start at 37.7 s after power on; Eos stops and Ra takes the
+screen at 40.8 s.
+
+## The hwcomposer backend shows each commit one frame late
+
+On the F13, `phoc` on the hwcomposer backend puts a surface's commit on the screen only when the
+next commit arrives. Eos hides this because it commits on every frame while it moves. A screen that
+changes once, like Ra after a tap, would stay one change behind. So Ra asks for a frame callback
+with every commit, and when it arrives and nothing is animating, commits the same buffer once more
+with one pixel of damage.
+
 ## Commands
 
 ```sh
@@ -46,7 +67,5 @@ ra still OUT.ppm [W H]      # write the placeholder screen; default 1080 2408
 
 ## Not done yet
 
-- Starting Ra at boot. `phoc` exits when the program given to `-E` exits, so `phoc` needs its own
-  unit before Eos can stop and leave the screen to Ra.
 - The screens. The placeholder shows the time until the home screen design is chosen.
 - Rendering A2UI surfaces ([generative-ui.md](generative-ui.md)).

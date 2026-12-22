@@ -1,0 +1,20 @@
+[Unit]
+Description=phoc: the Wayland compositor that Eos and Ra draw under
+Documentation=https://github.com/n1th1n-19/pantheonOS/blob/main/docs/ra.md
+ConditionPathExists=/usr/bin/phoc
+After=lxc@android.service pantheon-apex.service
+
+[Service]
+Environment=XDG_RUNTIME_DIR=/run/pantheon-display
+Environment=WLR_BACKENDS=hwcomposer,libinput
+Environment=EGL_PLATFORM=hwcomposer
+RuntimeDirectory=pantheon-display
+RuntimeDirectoryMode=0700
+ExecStartPre=/usr/lib/pantheon/wait-hwcomposer.sh
+ExecStart=/usr/bin/phoc
+ExecStartPost=/usr/lib/pantheon/wait-wayland.sh
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target

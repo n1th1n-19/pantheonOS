@@ -1,0 +1,19 @@
+[Unit]
+Description=Ra: the PantheonOS interface
+Documentation=https://github.com/n1th1n-19/pantheonOS/blob/main/docs/ra.md
+ConditionPathExists=/usr/bin/ra
+BindsTo=pantheon-phoc.service
+After=pantheon-phoc.service pantheon-eos.service
+
+[Service]
+# Ra reports ready once its first frame is on screen; then Eos can go.
+Type=notify
+Environment=XDG_RUNTIME_DIR=/run/pantheon-display
+Environment=WAYLAND_DISPLAY=wayland-0
+ExecStart=/usr/bin/ra run
+ExecStartPost=/usr/lib/pantheon/hand-over.sh
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target
