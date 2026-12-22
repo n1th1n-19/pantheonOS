@@ -54,8 +54,8 @@ Dragging a slider (2026-12-22, measured on the phone):
 | Frames | about 60 a second, the panel's rate |
 
 Copying the whole frame took 4 to 13 ms and made drags miss frames; copying only the changed rows
-fixed it. With the CPU and GPU at their lowest clocks a drag still feels slow, because Android's
-touch boost is not running: see "Not done yet".
+fixed it. At the lowest clocks a drag still felt slow; Thor's touch boost raises them while the
+screen is touched ([thor.md](thor.md)).
 
 ## At boot
 
@@ -107,6 +107,3 @@ broken by a redraw.
 - The screens. With no surface, Ra shows the time until the home screen design is chosen.
 - Sending actions to the assistant (Apis, Thoth) instead of stdout.
 - An on-screen keyboard.
-- Touch boost: raise the CPU and GPU clocks while a finger is down, as Android's power HAL does.
-  This belongs to Thor. Raising the minimum clocks by hand (CPU 1.3 GHz, GPU 598 MHz) made drags
-  much smoother on the F13.

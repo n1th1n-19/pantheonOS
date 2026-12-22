@@ -1,0 +1,10 @@
+[package]
+name = "thor"
+version = "0.1.0"
+description = "PantheonOS power: raises the CPU and GPU clocks while the screen is touched"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+libc = "0.2"
