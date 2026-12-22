@@ -227,6 +227,23 @@ pub fn resize(window: &MinimalSoftwareWindow, width: u32, height: u32) {
 /// The background of a card, as drawn (`#161614` in `ui/ra.slint`).
 pub const CARD: u32 = 0xff16_1614;
 
+/// The background of an on-screen keyboard key, as drawn (`#262523` in `ui/ra.slint`).
+pub const KEY: u32 = 0xff26_2523;
+
+/// The on-screen keyboard's delete key, as `ui/ra.slint` sends it.
+pub const BACKSPACE: &str = "⌫";
+
+/// A text field's value after one key of the on-screen keyboard.
+pub fn key(value: &str, key: &str) -> String {
+    let mut v = value.to_string();
+    if key == BACKSPACE {
+        v.pop();
+    } else {
+        v.push_str(key);
+    }
+    v
+}
+
 /// The screen with only the time, drawn once at `width` x `height`.
 pub fn still(width: usize, height: usize, time: &str) -> Vec<Argb> {
     still_with(width, height, time, &a2ui::View::default())

@@ -102,7 +102,10 @@ broken by a redraw.
 - A button sends its A2UI action message to the program that made the surface. For a surface from
   the file, Ra prints it on stdout. Ra does nothing else with it: the program decides what the
   button does, usually by sending new data.
-- Text fields show their value but cannot be edited: there is no on-screen keyboard yet.
+- Tapping a text field opens the on-screen keyboard at the bottom of the screen. Each key
+  changes the surface's data model at once, so the program sees the text in its next button
+  action. Typing always adds at the end; there is no cursor to move. `123` switches to digits
+  and symbols, and `Done` closes the keyboard.
 
 ## The socket
 
@@ -120,11 +123,11 @@ be the way for everything else.
 - Button actions go back on the connection of the program that owns the surface.
 - When a program hangs up, its surfaces are deleted, so a crashed program leaves nothing on screen.
 
-Example: `crates/ra/examples/today.jsonl` sent over the socket shows the Today card. The program
+Example: `crates/ra/examples/today.jsonl` sent over the socket shows the Today card, and
+`crates/ra/examples/name.jsonl` shows a text field whose Save button carries the typed name. The program
 answers `clearDone` with an `updateDataModel` for `/todo` that keeps only the items not done.
 
 ## Not done yet
 
 - The screens. With no surface, Ra shows the time until the home screen design is chosen.
 - Apis `ui.render`, and surfaces from the assistant (Thoth).
-- An on-screen keyboard.

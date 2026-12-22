@@ -155,9 +155,43 @@ pub fn run(surface: Option<&str>) -> Result<(), String> {
         });
     }
     {
-        let redraw = redraw.clone();
+        let (input, redraw) = (input.clone(), redraw.clone());
         ui.on_slid(move |id, scope, v| {
             input(&id, &scope, serde_json::json!(v));
+            redraw();
+        });
+    }
+    {
+        let (hub, weak, redraw) = (hub.clone(), ui.as_weak(), redraw.clone());
+        ui.on_typed(move |id, scope, k| {
+            let value = {
+                let hub = hub.borrow();
+                hub.shown().and_then(|sid| hub.get(sid)).and_then(|s| {
+                    s.view()
+                        .blocks
+                        .iter()
+                        .flat_map(|b| b.rows.iter().flatten())
+                        .find_map(|l| match l {
+                            a2ui::Leaf::TextField {
+                                id: i,
+                                scope: sc,
+                                value,
+                                ..
+                            } if id == *i && scope == *sc => Some(value.clone()),
+                            _ => None,
+                        })
+                })
+            };
+            match value {
+                Some(v) => input(&id, &scope, serde_json::Value::String(ra::key(&v, &k))),
+                // the field went away (new surface): nothing left to type into
+                None => {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.set_editing_id("".into());
+                        ui.set_editing_scope("".into());
+                    }
+                }
+            }
             redraw();
         });
     }
