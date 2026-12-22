@@ -44,9 +44,10 @@ fn main() -> ExitCode {
 }
 
 fn ppm(out: &str, w: usize, h: usize, surface: Option<&str>) -> Result<(), String> {
-    let (surfaces, shown) = run::open(surface)?;
-    let view = shown
-        .and_then(|id| surfaces.get(&id))
+    let hub = run::open(surface)?;
+    let view = hub
+        .shown()
+        .and_then(|id| hub.get(id))
         .map(a2ui::Surface::view)
         .unwrap_or_default();
     let frame = ra::still_with(w, h, &run::clock(), &view);

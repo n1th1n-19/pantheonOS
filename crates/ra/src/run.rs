@@ -67,30 +67,39 @@ pub fn clock() -> String {
 }
 
 /// Reads an A2UI stream file, reporting bad lines on stderr. No file: no surface.
-pub fn open(path: Option<&str>) -> Result<(a2ui::Surfaces, Option<String>), String> {
+pub fn open(path: Option<&str>) -> Result<ra::Hub, String> {
     let Some(path) = path else {
-        return Ok((a2ui::Surfaces::default(), None));
+        return Ok(ra::Hub::default());
     };
     let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
-    let (surfaces, shown, errors) = ra::load(&text);
+    let (hub, errors) = ra::load(&text);
     for e in errors {
         eprintln!("ra: {path}: {e}");
     }
-    Ok((surfaces, shown))
+    Ok(hub)
+}
+
+/// Where programs send surfaces: `$RA_SOCKET`, else `$XDG_RUNTIME_DIR/ra.sock`.
+fn socket_path() -> Option<std::path::PathBuf> {
+    std::env::var_os("RA_SOCKET").map(Into::into).or_else(|| {
+        std::env::var_os("XDG_RUNTIME_DIR").map(|d| std::path::Path::new(&d).join("ra.sock"))
+    })
 }
 
 pub fn run(surface: Option<&str>) -> Result<(), String> {
     let window = ra::install();
     let ui = ra::Ra::new().map_err(|e| e.to_string())?;
     ui.set_time(clock().into());
-    let (surfaces, shown) = open(surface)?;
-    let state = Rc::new(RefCell::new((surfaces, shown.unwrap_or_default())));
+    let hub = Rc::new(RefCell::new(open(surface)?));
+    // actions waiting to go to the program that owns their surface
+    let outbox: Rc<RefCell<Vec<(ra::Client, String)>>> = Rc::default();
     let redraw = {
-        let (state, weak) = (state.clone(), ui.as_weak());
+        let (hub, weak) = (hub.clone(), ui.as_weak());
         move || {
-            let (surfaces, id) = &*state.borrow();
-            let view = surfaces
-                .get(id)
+            let hub = hub.borrow();
+            let view = hub
+                .shown()
+                .and_then(|id| hub.get(id))
                 .map(a2ui::Surface::view)
                 .unwrap_or_default();
             if let Some(ui) = weak.upgrade()
@@ -102,23 +111,29 @@ pub fn run(surface: Option<&str>) -> Result<(), String> {
     };
     redraw();
     {
-        let state = state.clone();
-        // shortcut: prints the action for a tap; send it to the assistant through Apis once
-        // Thoth takes surfaces
+        let (hub, outbox) = (hub.clone(), outbox.clone());
         ui.on_tapped(move |id, scope| {
-            let (surfaces, sid) = &*state.borrow();
-            if let Some(a) = surfaces
-                .get(sid)
-                .and_then(|s| s.action(&id, &scope, &now()))
-            {
-                println!("{a}");
+            let hub = hub.borrow();
+            let Some(sid) = hub.shown() else { return };
+            let Some(a) = hub.get(sid).and_then(|s| s.action(&id, &scope, &now())) else {
+                return;
+            };
+            match hub.owner(sid) {
+                // a surface from the file has nobody to tell
+                Some(0) | None => println!("{a}"),
+                Some(c) => outbox.borrow_mut().push((c, a.to_string())),
             }
         });
     }
-    let input = move |id: &str, scope: &str, v: serde_json::Value| {
-        let (surfaces, sid) = &mut *state.borrow_mut();
-        if let Some(s) = surfaces.get_mut(sid) {
-            s.input(id, scope, v);
+    let input = {
+        let hub = hub.clone();
+        move |id: &str, scope: &str, v: serde_json::Value| {
+            let mut hub = hub.borrow_mut();
+            if let Some(sid) = hub.shown().map(String::from)
+                && let Some(s) = hub.get_mut(&sid)
+            {
+                s.input(id, scope, v);
+            }
         }
     };
     let input = Rc::new(input);
@@ -130,9 +145,19 @@ pub fn run(surface: Option<&str>) -> Result<(), String> {
             redraw();
         });
     }
-    ui.on_slid(move |id, scope, v| {
-        input(&id, &scope, serde_json::json!(v));
-        redraw();
+    {
+        let redraw = redraw.clone();
+        ui.on_slid(move |id, scope, v| {
+            input(&id, &scope, serde_json::json!(v));
+            redraw();
+        });
+    }
+    let mut socket = socket_path().and_then(|p| match ra::Socket::bind(&p) {
+        Ok(s) => Some(s),
+        Err(e) => {
+            eprintln!("ra: {}: {e}; programs cannot show surfaces", p.display());
+            None
+        }
     });
     ui.show().map_err(|e| e.to_string())?;
     let tick = slint::Timer::default();
@@ -191,6 +216,15 @@ pub fn run(surface: Option<&str>) -> Result<(), String> {
     };
     while !app.closed {
         slint::platform::update_timers_and_animations();
+        if let Some(socket) = &mut socket {
+            let changed = socket.service(&mut hub.borrow_mut());
+            for (client, line) in outbox.borrow_mut().drain(..) {
+                socket.send(&mut hub.borrow_mut(), client, &line);
+            }
+            if changed {
+                redraw();
+            }
+        }
         if !app.waiting {
             app.draw(&qh);
         }
@@ -205,8 +239,9 @@ pub fn run(surface: Option<&str>) -> Result<(), String> {
         } else {
             slint::platform::duration_until_next_timer_update()
         };
+        let others = socket.as_ref().map(ra::Socket::fds).unwrap_or_default();
         if let Some(guard) = queue.prepare_read()
-            && wait_readable(guard.connection_fd().as_raw_fd(), timeout)
+            && wait_readable(guard.connection_fd().as_raw_fd(), &others, timeout)
         {
             guard.read().map_err(|e| e.to_string())?;
         }
@@ -217,15 +252,20 @@ pub fn run(surface: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-fn wait_readable(fd: i32, timeout: Option<Duration>) -> bool {
-    let mut pfd = libc::pollfd {
-        fd,
-        events: libc::POLLIN,
-        revents: 0,
-    };
+/// Waits for `fd`, any of `others` or the timeout; true when `fd` is readable.
+fn wait_readable(fd: i32, others: &[i32], timeout: Option<Duration>) -> bool {
+    let mut pfds: Vec<libc::pollfd> = std::iter::once(fd)
+        .chain(others.iter().copied())
+        .map(|fd| libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        })
+        .collect();
     let ms = timeout.map_or(-1, |d| d.as_millis().min(i32::MAX as u128) as i32);
-    // SAFETY: one valid pollfd for the length of the call.
-    unsafe { libc::poll(&mut pfd, 1, ms) > 0 }
+    // SAFETY: pfds is a valid array of pfds.len() pollfds for the length of the call.
+    let n = unsafe { libc::poll(pfds.as_mut_ptr(), pfds.len() as libc::nfds_t, ms) };
+    n > 0 && pfds[0].revents != 0
 }
 
 struct App {
