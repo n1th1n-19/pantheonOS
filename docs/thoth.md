@@ -59,7 +59,9 @@ not used.
 `pantheon-thoth.service`, next to PulseAudio:
 
 1. It reads the microphone through `parec` and feeds the keyword spotter.
-2. After the wake phrase it records until 0.8 s of silence. It gives up after 5 s with no speech
+2. At the wake phrase it sends Hermes a one-token request with the same system prompt, so the
+   language model loads while the question is spoken (Athena unloads it after 5 idle minutes).
+   After the wake phrase it records until 0.8 s of silence. It gives up after 5 s with no speech
    and cuts the question at 15 s. The last 3 s before the detection are kept, because the spotter
    reports the phrase a moment after it was said.
 3. Only the speech segments (Silero VAD) go to Moonshine tiny. Moonshine returns nothing when a

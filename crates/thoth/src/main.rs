@@ -12,7 +12,8 @@ use std::os::unix::net::UnixStream;
 use std::process::{Child, Command, Stdio};
 use std::time::Instant;
 use thoth::{
-    Config, Endpointer, PreRoll, Turn, answer, card, card_data, chat_body, spoken, without_wake,
+    Config, Endpointer, PreRoll, Turn, answer, card, card_data, chat_body, spoken, warm_body,
+    without_wake,
 };
 
 const RATE: i32 = 16000;
@@ -180,13 +181,27 @@ fn say(voice: &Voice, sink: &str, speaker: i32, text: &str) {
     let _ = out.wait();
 }
 
-fn ask(cfg: &Config, token: &str, question: &str) -> Result<String, String> {
+fn post(cfg: &Config, token: &str, body: &serde_json::Value) -> Result<Vec<u8>, String> {
     let mut r = ureq::post(format!("{}/v1/chat/completions", cfg.hermes))
         .header("Authorization", &format!("Bearer {token}"))
         .header("Content-Type", "application/json")
-        .send(chat_body(&cfg.model, question).to_string())
+        .send(body.to_string())
         .map_err(|e| e.to_string())?;
-    let body = r.body_mut().read_to_vec().map_err(|e| e.to_string())?;
+    r.body_mut().read_to_vec().map_err(|e| e.to_string())
+}
+
+/// Wakes the language model in the background; the answer does not matter.
+fn warm(cfg: &Config, token: &str) {
+    let (cfg, token) = (cfg.clone(), token.to_string());
+    std::thread::spawn(move || {
+        if let Err(e) = post(&cfg, &token, &warm_body(&cfg.model)) {
+            eprintln!("thoth: warm-up: {e}");
+        }
+    });
+}
+
+fn ask(cfg: &Config, token: &str, question: &str) -> Result<String, String> {
+    let body = post(cfg, token, &chat_body(&cfg.model, question))?;
     answer(&body).ok_or_else(|| "no answer in the reply".into())
 }
 
@@ -273,6 +288,7 @@ fn main() {
                 && !r.keyword.is_empty()
             {
                 eprintln!("thoth: heard {:?}", r.keyword);
+                warm(&cfg, &token);
                 screen = Some(Screen::open());
                 break question(&voice, recent.recent(), &mut mic);
             }
