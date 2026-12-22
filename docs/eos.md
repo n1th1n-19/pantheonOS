@@ -43,6 +43,15 @@ It writes `AP_up_param.tar` and `AP_up_param_rollback.tar` (the backup itself) a
 can stop the phone from booting, and only download mode with the rollback tar fixes it. Flash it
 only with the owner's go-ahead, and keep the rollback tar.
 
+To reach download mode from PantheonOS:
+
+```sh
+sudo systemctl reboot --reboot-argument=download
+```
+
+On the F13 (bootloader binary E) the new `up_param` flashed and booted on 2026-12-22. The
+partition read back from the phone matched the built image byte for byte.
+
 ## Service
 
 `pantheon-eos.service` waits for a running hwcomposer service
@@ -71,6 +80,5 @@ Font License 1.1) by `crates/eos/assets/word.sh`, so the phone needs no font eng
 
 ## Not done yet
 
-- Flashing the new `up_param` on the F13.
 - Stopping Eos when Ra starts. Ra does not exist yet, so the splash stays on screen.
 - Shutdown and charging screens.
