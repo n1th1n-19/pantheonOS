@@ -70,9 +70,9 @@ Updated 2026-12-20. 🟢 works, 🟡 partly done or untested, 🔴 broken or not
 | Hephaestus | Android hardware layer | 🟢 | Halium 14 container on the stock vendor partition; libhybris rebuilt with an ABI fix ([droidian/libhybris#4](https://github.com/droidian/libhybris/issues/4)) |
 | Osiris | image builder, installer, updates | 🟡 | builds `rootfs.img` with every fix; not flashed yet; no installer or updates |
 | Iris | Wi-Fi | 🟢 | NetworkManager |
-| Thor | power and battery | 🟡 | charge cap only |
+| Thor | power and battery | 🟡 | charge cap and touch boost ([docs/thor.md](docs/thor.md)) |
 | Mimir | models | 🟡 | early Rust code |
-| Ra | interface | 🟡 | Slint window with touch under `phoc`, placeholder screen; not started at boot yet ([docs/ra.md](docs/ra.md)) |
+| Ra | interface | 🟡 | Slint under `phoc`, started at boot; draws A2UI surfaces with touch; no home screen yet ([docs/ra.md](docs/ra.md)) |
 | Eos | boot animation | 🟡 | the bootloader shows the PantheonOS logo from power on, then the animated splash under `phoc` from about 35 s ([docs/eos.md](docs/eos.md)) |
 | Apollo | audio | 🟢 | PulseAudio on the vendor HAL; no volume keys or routing yet |
 | Janus | Bluetooth | 🟡 | BlueZ controller up at boot with the phone's own address; no pairing UI yet |

@@ -1,0 +1,13 @@
+[Unit]
+Description=PantheonOS: raise the clocks while the screen is touched (Thor)
+ConditionPathExists=/usr/bin/thor
+ConditionPathExists=/etc/pantheon/touch-boost.conf
+
+[Service]
+ExecStart=/usr/bin/thor boost
+# the touchscreen may appear late at boot or go away; try again
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
