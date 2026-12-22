@@ -17,6 +17,8 @@ pub struct Config {
     pub wake: String,
     /// Speaker number in the voice model.
     pub speaker: i32,
+    /// The assistant's name, which the owner chooses (the wake phrase says it too).
+    pub name: String,
 }
 
 impl Config {
@@ -32,6 +34,7 @@ impl Config {
             wake: "▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON".into(),
             // the clearest of LibriTTS-R speakers 0, 10, 50 and 100 in a speech to text round trip
             speaker: 100,
+            name: "Pantheon".into(),
         };
         for line in text.lines().map(str::trim) {
             let Some((k, v)) = line.split_once('=') else {
@@ -45,6 +48,7 @@ impl Config {
                 "MODEL" => c.model = v,
                 "MODELS" => c.models = v,
                 "WAKE" => c.wake = v,
+                "NAME" => c.name = v,
                 "SPEAKER" => c.speaker = v.parse().unwrap_or(c.speaker),
                 _ => {}
             }
@@ -129,7 +133,7 @@ impl PreRoll {
 }
 
 /// The chat request for one spoken question.
-pub fn chat_body(model: &str, question: &str) -> Value {
+pub fn chat_body(model: &str, name: &str, question: &str) -> Value {
     json!({
         "model": model,
         "stream": false,
@@ -137,7 +141,7 @@ pub fn chat_body(model: &str, question: &str) -> Value {
         // thinking would spend the reply time before a word is spoken
         "chat_template_kwargs": {"enable_thinking": false},
         "messages": [
-            {"role": "system", "content": "You are a voice assistant on a phone. The question was spoken and may start with the wake phrase, which you can ignore. Answer in one or two short sentences of plain speech."},
+            {"role": "system", "content": format!("You are {name}, a voice assistant on a phone. The question was spoken and may start with the wake phrase, which you can ignore. Answer in one or two short sentences of plain speech.")},
             {"role": "user", "content": question},
         ],
     })
@@ -145,8 +149,8 @@ pub fn chat_body(model: &str, question: &str) -> Value {
 
 /// A one-token request sent at the wake phrase: the language model loads while the question is
 /// still being spoken. It uses the real system prompt so a free slot may already hold it.
-pub fn warm_body(model: &str) -> Value {
-    let mut b = chat_body(model, "");
+pub fn warm_body(model: &str, name: &str) -> Value {
+    let mut b = chat_body(model, name, "");
     b["max_tokens"] = json!(1);
     b
 }
