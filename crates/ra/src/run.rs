@@ -80,6 +80,15 @@ pub fn open(path: Option<&str>) -> Result<ra::Hub, String> {
 }
 
 /// Where programs send surfaces: `$RA_SOCKET`, else `$XDG_RUNTIME_DIR/ra.sock`.
+/// The `video` group: on Linux its members may use the display, so they may also put surfaces on
+/// it. Without the group only root can.
+fn video_gid() -> Option<u32> {
+    // SAFETY: the name is a valid C string; the result is read at once, before another call.
+    let g = unsafe { libc::getgrnam(c"video".as_ptr()) };
+    // SAFETY: getgrnam returned a valid entry when it is not null.
+    (!g.is_null()).then(|| unsafe { (*g).gr_gid })
+}
+
 fn socket_path() -> Option<std::path::PathBuf> {
     std::env::var_os("RA_SOCKET").map(Into::into).or_else(|| {
         std::env::var_os("XDG_RUNTIME_DIR").map(|d| std::path::Path::new(&d).join("ra.sock"))
@@ -152,7 +161,7 @@ pub fn run(surface: Option<&str>) -> Result<(), String> {
             redraw();
         });
     }
-    let mut socket = socket_path().and_then(|p| match ra::Socket::bind(&p) {
+    let mut socket = socket_path().and_then(|p| match ra::Socket::bind(&p, video_gid()) {
         Ok(s) => Some(s),
         Err(e) => {
             eprintln!("ra: {}: {e}; programs cannot show surfaces", p.display());

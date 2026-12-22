@@ -1,5 +1,5 @@
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
@@ -28,15 +28,26 @@ const BUTTON: &str = r#"{"version":"v0.9.1","updateComponents":{"surfaceId":"a",
 #[test]
 fn only_the_owner_can_reach_the_socket() {
     let p = path("mode");
-    let _s = Socket::bind(&p).unwrap();
+    let _s = Socket::bind(&p, None).unwrap();
     let mode = std::fs::metadata(&p).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
 }
 
 #[test]
+fn a_group_can_be_let_in() {
+    let p = path("group");
+    // a group this test may give the file to: its own
+    let gid = std::fs::metadata(p.parent().unwrap()).unwrap().gid();
+    let _s = Socket::bind(&p, Some(gid)).unwrap();
+    let meta = std::fs::metadata(&p).unwrap();
+    assert_eq!(meta.permissions().mode() & 0o777, 0o660);
+    assert_eq!(meta.gid(), gid);
+}
+
+#[test]
 fn a_program_shows_a_surface_and_gets_its_actions() {
     let p = path("show");
-    let mut s = Socket::bind(&p).unwrap();
+    let mut s = Socket::bind(&p, None).unwrap();
     let mut hub = Hub::default();
     let mut c = UnixStream::connect(&p).unwrap();
     writeln!(c, "{CREATE}\n{BUTTON}").unwrap();
@@ -53,7 +64,7 @@ fn a_program_shows_a_surface_and_gets_its_actions() {
 #[test]
 fn a_bad_line_gets_an_error_back() {
     let p = path("bad");
-    let mut s = Socket::bind(&p).unwrap();
+    let mut s = Socket::bind(&p, None).unwrap();
     let mut hub = Hub::default();
     let mut c = UnixStream::connect(&p).unwrap();
     writeln!(c, "not json").unwrap();
@@ -67,7 +78,7 @@ fn a_bad_line_gets_an_error_back() {
 #[test]
 fn a_program_that_hangs_up_takes_its_surfaces_away() {
     let p = path("gone");
-    let mut s = Socket::bind(&p).unwrap();
+    let mut s = Socket::bind(&p, None).unwrap();
     let mut hub = Hub::default();
     let mut c = UnixStream::connect(&p).unwrap();
     writeln!(c, "{CREATE}").unwrap();
@@ -81,6 +92,6 @@ fn a_program_that_hangs_up_takes_its_surfaces_away() {
 #[test]
 fn a_stale_socket_file_is_replaced() {
     let p = path("stale");
-    drop(Socket::bind(&p).unwrap());
-    assert!(Socket::bind(&p).is_ok());
+    drop(Socket::bind(&p, None).unwrap());
+    assert!(Socket::bind(&p, None).is_ok());
 }

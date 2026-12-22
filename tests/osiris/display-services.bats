@@ -68,6 +68,13 @@ fake_getprop() {
   grep -q 'pantheon-ra.service' "$REPO/osiris/rootfs/setup.sh"
 }
 
+@test "Ra's socket is in a folder the video group can reach" {
+  # /run/pantheon-display is root only; Thoth runs as the user
+  grep -qx 'RuntimeDirectory=ra' "$R"
+  grep -qx 'RuntimeDirectoryMode=0755' "$R"
+  grep -qx 'Environment=RA_SOCKET=/run/ra/ra.sock' "$R"
+}
+
 fake_handover() {
   # $1: Eos's ActiveEnterTimestampMonotonic in microseconds, $2: uptime in seconds
   # shellcheck disable=SC2016 # expands in the fakes, not here

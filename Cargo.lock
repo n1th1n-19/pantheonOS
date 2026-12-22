@@ -4580,6 +4580,7 @@ dependencies = [
 name = "thoth"
 version = "0.1.0"
 dependencies = [
+ "a2ui",
  "serde_json",
  "sherpa-onnx",
  "ureq 3.6.0",

@@ -106,10 +106,11 @@ broken by a redraw.
 
 ## The socket
 
-Ra listens on `$XDG_RUNTIME_DIR/ra.sock` (`/run/pantheon-display/ra.sock` on the phone), or on
-`$RA_SOCKET` when it is set. The socket is mode 0600 and owned by root, because anything that can
-draw on the screen can draw buttons the user trusts. Apis `ui.render` will be the way for everything
-else.
+Ra listens on `$RA_SOCKET` (`/run/ra/ra.sock` on the phone, set by `pantheon-ra.service`), or on
+`$XDG_RUNTIME_DIR/ra.sock`. The socket is mode 0660, owned by root and the `video` group: on Linux
+that group already means "may use the display", and anything that can draw on the screen can draw
+buttons the user trusts. Without a `video` group it is mode 0600, root only. Apis `ui.render` will
+be the way for everything else.
 
 - A program connects and writes A2UI messages, one JSON object per line, up to the `a2ui` message
   size limit.
