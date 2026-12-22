@@ -194,14 +194,14 @@ fn post(cfg: &Config, token: &str, body: &serde_json::Value) -> Result<Vec<u8>, 
 fn warm(cfg: &Config, token: &str) {
     let (cfg, token) = (cfg.clone(), token.to_string());
     std::thread::spawn(move || {
-        if let Err(e) = post(&cfg, &token, &warm_body(&cfg.model)) {
+        if let Err(e) = post(&cfg, &token, &warm_body(&cfg.model, &cfg.name)) {
             eprintln!("thoth: warm-up: {e}");
         }
     });
 }
 
 fn ask(cfg: &Config, token: &str, question: &str) -> Result<String, String> {
-    let body = post(cfg, token, &chat_body(&cfg.model, question))?;
+    let body = post(cfg, token, &chat_body(&cfg.model, &cfg.name, question))?;
     answer(&body).ok_or_else(|| "no answer in the reply".into())
 }
 

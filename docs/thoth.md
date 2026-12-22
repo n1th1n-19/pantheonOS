@@ -84,6 +84,11 @@ Settings are in `/etc/pantheon/thoth.conf`:
 | `MODELS` | `/userdata/pantheon/voice` | the voice models |
 | `WAKE` | `▁HE Y ▁P ANT HE ON :2.0 #0.15 @HEY_PANTHEON` | wake phrase |
 | `SPEAKER` | `100` | speaker number in the voice model |
+| `NAME` | `Pantheon` | the assistant's name, given to the language model |
+
+To rename the assistant, set `NAME` and a `WAKE` phrase that says the new name. "Hey Zero" is
+`WAKE=▁HE Y ▁ Z ER O :2.0 #0.15 @HEY_ZERO`; sentencepiece with the keyword model's `bpe.model`
+gives the pieces for other names.
 
 `THOTH_DEBUG=1` logs the microphone level every 2 s and saves each question to
 `/tmp/thoth-question.wav`.
