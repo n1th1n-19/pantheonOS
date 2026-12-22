@@ -18,7 +18,8 @@ pub struct Socket {
 impl Socket {
     /// Listens at `path`, readable and writable by Ra's own user only: a program that can show a
     /// surface can draw buttons the owner will trust.
-    pub fn bind(path: &Path) -> std::io::Result<Self> {
+    /// Only the owner may connect, plus members of `group` when one is given.
+    pub fn bind(path: &Path, group: Option<u32>) -> std::io::Result<Self> {
         // a socket file left by an earlier Ra refuses the bind; nothing can be listening on it
         // while this Ra holds the screen
         match std::fs::remove_file(path) {
@@ -26,7 +27,14 @@ impl Socket {
             _ => {}
         }
         let listener = UnixListener::bind(path)?;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+        let mode = match group {
+            Some(gid) => {
+                std::os::unix::fs::chown(path, None, Some(gid))?;
+                0o660
+            }
+            None => 0o600,
+        };
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
         listener.set_nonblocking(true)?;
         Ok(Self {
             listener,

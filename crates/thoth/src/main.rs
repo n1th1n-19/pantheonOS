@@ -8,9 +8,12 @@ use sherpa_onnx::{
     OfflineTtsVitsModelConfig, SileroVadModelConfig, VadModelConfig, VoiceActivityDetector,
 };
 use std::io::{Read, Write};
+use std::os::unix::net::UnixStream;
 use std::process::{Child, Command, Stdio};
 use std::time::Instant;
-use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken, without_wake};
+use thoth::{
+    Config, Endpointer, PreRoll, Turn, answer, card, card_data, chat_body, spoken, without_wake,
+};
 
 const RATE: i32 = 16000;
 // Silero VAD takes 512-sample windows at 16 kHz
@@ -22,6 +25,29 @@ struct Voice {
     vad: VoiceActivityDetector,
     asr: OfflineRecognizer,
     tts: OfflineTts,
+}
+
+/// The turn card on Ra's socket. Ra is optional: when it is not there, Thoth only speaks. The card
+/// goes away when this is dropped, because Ra deletes a program's surfaces when it hangs up.
+struct Screen(Option<UnixStream>);
+
+impl Screen {
+    fn open() -> Screen {
+        let path = std::env::var("RA_SOCKET").unwrap_or_else(|_| "/run/ra/ra.sock".into());
+        let mut s = Screen(UnixStream::connect(path).ok());
+        for line in card() {
+            s.send(&line);
+        }
+        s
+    }
+
+    fn send(&mut self, line: &str) {
+        if let Some(s) = &mut self.0
+            && writeln!(s, "{line}").is_err()
+        {
+            self.0 = None;
+        }
+    }
 }
 
 fn path(dir: &str, file: &str) -> Option<String> {
@@ -225,6 +251,7 @@ fn main() {
         let wake = voice.kws.create_stream();
         let mut recent = PreRoll::new(RATE as usize, 3.0);
         let (mut peak, mut n) = (0f32, 0u32);
+        let mut screen = None;
         let heard = loop {
             let Some(w) = window(&mut mic) else {
                 break None;
@@ -246,13 +273,16 @@ fn main() {
                 && !r.keyword.is_empty()
             {
                 eprintln!("thoth: heard {:?}", r.keyword);
+                screen = Some(Screen::open());
                 break question(&voice, recent.recent(), &mut mic);
             }
         };
         // the speaker must not be heard as the next question
         let _ = rec.kill();
         let _ = rec.wait();
-        let Some(audio) = heard else { continue };
+        let (Some(audio), Some(mut screen)) = (heard, screen) else {
+            continue;
+        };
         if debug {
             sherpa_onnx::write("/tmp/thoth-question.wav", &audio, RATE);
         }
@@ -271,6 +301,7 @@ fn main() {
         if without_wake(&text).is_empty() {
             continue;
         }
+        screen.send(&card_data(without_wake(&text), "Thinking"));
         let reply = match ask(&cfg, &token, without_wake(&text)) {
             Ok(a) => spoken(&a),
             Err(e) => {
@@ -282,6 +313,7 @@ fn main() {
             "thoth: answer {reply:?} ({:.1} s after the question)",
             t.elapsed().as_secs_f32()
         );
+        screen.send(&card_data(without_wake(&text), &reply));
         say(&voice, &cfg.sink, cfg.speaker, &reply);
         eprintln!(
             "thoth: spoken ({:.1} s after the question)",

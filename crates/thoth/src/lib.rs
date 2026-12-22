@@ -178,3 +178,31 @@ pub fn without_wake(text: &str) -> &str {
         None => text,
     }
 }
+
+const CARD: &str = "thoth";
+const VERSION: &str = "v0.9.1";
+
+/// The A2UI messages that put the turn card on Ra: what was heard, then the answer. It starts as
+/// "Listening"; [`card_data`] fills it in.
+pub fn card() -> Vec<String> {
+    vec![
+        json!({"version": VERSION, "createSurface": {"surfaceId": CARD,
+            "catalogId": "https://a2ui.org/specification/v0_9_1/catalogs/basic/catalog.json"}})
+        .to_string(),
+        json!({"version": VERSION, "updateComponents": {"surfaceId": CARD, "components": [
+            {"id": "root", "component": "Card", "child": "col"},
+            {"id": "col", "component": "Column", "children": ["heard", "answer"]},
+            {"id": "heard", "component": "Text", "text": {"path": "/heard"}, "variant": "h2"},
+            {"id": "answer", "component": "Text", "text": {"path": "/answer"}},
+        ]}})
+        .to_string(),
+        card_data("Listening", ""),
+    ]
+}
+
+/// The message that shows `heard` and `answer` on the turn card.
+pub fn card_data(heard: &str, answer: &str) -> String {
+    json!({"version": VERSION, "updateDataModel": {"surfaceId": CARD,
+        "value": {"heard": heard, "answer": answer}}})
+    .to_string()
+}

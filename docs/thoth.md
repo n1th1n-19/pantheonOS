@@ -67,6 +67,10 @@ not used.
 4. It asks Hermes (`/v1/chat/completions`, at most 120 tokens, thinking off) and reads the answer
    with Piper through `pacat`. A leading "Hey Pantheon," (any name) is dropped from the
    question first. The microphone is closed while it speaks, so it does not answer itself.
+5. From the wake phrase until the answer is spoken, a card on Ra shows "Listening", then the
+   question with "Thinking", then the question and the answer. Thoth sends it over Ra's socket
+   (`$RA_SOCKET`, default `/run/ra/ra.sock`) and hangs up after speaking, which
+   removes the card. Without Ra it only speaks.
 
 Settings are in `/etc/pantheon/thoth.conf`:
 

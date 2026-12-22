@@ -10,6 +10,10 @@ After=pantheon-phoc.service pantheon-eos.service
 Type=notify
 Environment=XDG_RUNTIME_DIR=/run/pantheon-display
 Environment=WAYLAND_DISPLAY=wayland-0
+# programs reach Ra here; /run/pantheon-display is root only
+RuntimeDirectory=ra
+RuntimeDirectoryMode=0755
+Environment=RA_SOCKET=/run/ra/ra.sock
 ExecStart=/usr/bin/ra run
 ExecStartPost=/usr/lib/pantheon/hand-over.sh
 Restart=on-failure
