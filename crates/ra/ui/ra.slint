@@ -1,0 +1,28 @@
+// Placeholder screen until the home screen design is chosen.
+import "Inter-Medium.ttf";
+
+export component Ra inherits Window {
+    in property <string> time: "--:--";
+    in-out property <int> taps;
+    background: #000000;
+    default-font-family: "Inter";
+    VerticalLayout {
+        alignment: center;
+        spacing: 24px;
+        Text {
+            text: root.time;
+            color: #ecebe7;
+            font-size: 160px;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.taps == 0 ? "Ra" : "Ra (" + root.taps + ")";
+            color: #9a9893;
+            font-size: 48px;
+            horizontal-alignment: center;
+        }
+    }
+    TouchArea {
+        clicked => { root.taps += 1; }
+    }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "ra"
+version = "0.1.0"
+description = "PantheonOS interface: Slint's software renderer on a layer-shell surface under phoc"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+slint = { version = "1.19", default-features = false, features = ["compat-1-2", "std", "renderer-software"] }
+# Slint's text layout asks fontconfig for system fonts; load it at run time if present instead of
+# linking it, so Ra stays a static binary. Ra embeds its own font.
+fontique = { version = "0.12", features = ["fontconfig-dlopen"] }
+smithay-client-toolkit = { version = "0.21", default-features = false }
+wayland-client = "0.31"
+libc = "0.2"
+
+[build-dependencies]
+slint-build = "1.19"

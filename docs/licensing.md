@@ -11,6 +11,8 @@ PantheonOS code is GPL-3.0 ([LICENSE](../LICENSE)).
 | gst-droid, pulseaudio-modules-droid, qt hwcomposer plugins | LGPL-2.1 | yes |
 | wlroots, cage | MIT | yes |
 | Piper (piper1) | GPL-3.0 | yes |
+| Slint (Ra) | GPL-3.0, or Slint's royalty-free or commercial licenses | yes, used under GPL-3.0 |
+| Inter font (Eos, Ra) | SIL Open Font License 1.1 | yes; the license ships next to the font in `crates/ra/ui/` |
 | Linux kernel | GPL-2.0 | separate program; its source is published per phone |
 
 ## Rules
