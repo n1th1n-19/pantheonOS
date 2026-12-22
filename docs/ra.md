@@ -12,13 +12,21 @@ and keyboard libraries at run time. Ra gives Slint its own platform instead:
 - `smithay-client-toolkit` opens a full-screen layer-shell surface on the `Top` layer, the same
   way Eos does. Eos and, later, the lock and kill switch screens use `Overlay`, above Ra.
 - Slint draws into Ra's own copy of the screen and redraws only what changed.
-- Ra copies that frame into a free `wl_shm` buffer and tells `phoc` which rectangle changed.
-- While an animation runs, Ra draws once per frame callback. Otherwise it sleeps until a touch
-  event or the next Slint timer.
+- Ra copies the rows that changed into a free `wl_shm` buffer and tells `phoc` which rectangle
+  changed. Ra uses two buffers, so each buffer also catches up on the rows drawn while it was on
+  screen (`Stale`).
+- After each commit Ra waits for `phoc`'s frame callback before it draws again, so it never
+  commits faster than the panel shows. With nothing to draw it sleeps until a touch event or the
+  next Slint timer.
 - Touch points become Slint pointer events. Only the first finger is followed until it lifts.
+- A moving finger is resampled once per frame (`Resample`): the pointer goes to where the finger
+  was 5 ms before the frame, blended from the two nearest touch samples. The touchscreen reports
+  120 times a second and frames come every 11 to 20 ms, so without this a frame gets one, two or
+  three samples and a drag moves in uneven steps. Android does the same.
 
-The font (Inter Medium, SIL Open Font License 1.1, `crates/ra/ui/Inter-LICENSE.txt`) is rendered
-into the binary at build time, so the phone needs no font files.
+The font (Inter Medium, SIL Open Font License 1.1, `crates/ra/ui/Inter-LICENSE.txt`) is embedded
+whole and drawn at run time, so any size and any character in the font works, and the phone needs
+no font files.
 
 Slint's text layout asks `fontconfig` for system fonts. Ra builds it to load `fontconfig` at run
 time if present, and static musl has `dlopen` in its libc, so `osiris/tools.sh` links against an
@@ -36,6 +44,18 @@ Measured with a test build under `phoc` (2026-12-22):
 
 Touch works with the panel's own touchscreen (Himax, through `libinput` in `phoc`): each tap
 shows at once.
+
+Dragging a slider (2026-12-22, measured on the phone):
+
+| What | Value |
+|---|---|
+| Touch event to Ra | about 2 ms, 120 events a second |
+| Ra's work per frame | 1 to 4 ms after the frame callback |
+| Frames | about 60 a second, the panel's rate |
+
+Copying the whole frame took 4 to 13 ms and made drags miss frames; copying only the changed rows
+fixed it. With the CPU and GPU at their lowest clocks a drag still feels slow, because Android's
+touch boost is not running: see "Not done yet".
 
 ## At boot
 
@@ -60,11 +80,33 @@ right after a change.
 ## Commands
 
 ```sh
-ra run                      # show Ra under the running Wayland compositor
-ra still OUT.ppm [W H]      # write the placeholder screen; default 1080 2408
+ra run [SURFACE.jsonl]                    # show Ra under the running Wayland compositor
+ra still OUT.ppm [W H] [SURFACE.jsonl]    # write one frame; default 1080 2408
 ```
+
+## Surfaces
+
+Ra draws A2UI surfaces ([generative-ui.md](generative-ui.md)) with the `a2ui` crate. For now it
+reads them from a file of A2UI messages, one per line, and shows the last surface created:
+
+```sh
+ra run crates/ra/examples/today.jsonl
+```
+
+A surface becomes blocks (a card or plain) of rows of widgets, because Slint has no recursive
+components. When only values change, Ra updates the widgets in place, so a drag in progress is not
+broken by a redraw.
+
+- Check boxes and sliders change the surface's data model at once.
+- A button prints its A2UI action message on stdout. It does nothing on the phone itself: the
+  action is for the assistant.
+- Text fields show their value but cannot be edited: there is no on-screen keyboard yet.
 
 ## Not done yet
 
-- The screens. The placeholder shows the time until the home screen design is chosen.
-- Rendering A2UI surfaces ([generative-ui.md](generative-ui.md)).
+- The screens. With no surface, Ra shows the time until the home screen design is chosen.
+- Sending actions to the assistant (Apis, Thoth) instead of stdout.
+- An on-screen keyboard.
+- Touch boost: raise the CPU and GPU clocks while a finger is down, as Android's power HAL does.
+  This belongs to Thor. Raising the minimum clocks by hand (CPU 1.3 GHz, GPU 598 MHz) made drags
+  much smoother on the F13.

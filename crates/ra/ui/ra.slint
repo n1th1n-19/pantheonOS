@@ -1,28 +1,202 @@
-// Placeholder screen until the home screen design is chosen.
+// Ra's screen: the time, and below it the current A2UI surface flattened by crates/a2ui.
+// Plain styling until the home screen design is chosen.
 import "Inter-Medium.ttf";
+
+export struct LeafData {
+    kind: string, // text, button, checkbox, textfield, slider, divider
+    id: string,
+    scope: string,
+    text: string, // text, button label, check box or field label
+    variant: string,
+    value: string, // text field value
+    checked: bool,
+    primary: bool,
+    number: float,
+    min: float,
+    max: float,
+}
+
+export struct RowData {
+    leaves: [LeafData],
+}
+
+export struct BlockData {
+    card: bool,
+    rows: [RowData],
+}
+
+component Leaf inherits Rectangle {
+    in property <LeafData> leaf;
+    callback tapped(string, string);
+    callback toggled(string, string, bool);
+    callback slid(string, string, float);
+    min-height: leaf.kind == "divider" ? 2px : 72px;
+    // captions (a time, a count) keep their width; the text beside them takes the rest
+    horizontal-stretch: leaf.kind == "slider" || leaf.kind == "textfield" || (leaf.kind == "text" && leaf.variant != "caption") ? 1 : 0;
+    min-width: leaf.kind == "slider" ? 240px : leaf.kind == "text" && leaf.variant == "caption" ? label.preferred-width : 0px;
+
+    // not inside an `if`, so the leaf can read the caption's natural width above
+    label := Text {
+        width: parent.width;
+        visible: leaf.kind == "text";
+        text: leaf.kind == "text" ? leaf.text : "";
+        wrap: word-wrap;
+        vertical-alignment: center;
+        color: leaf.variant == "caption" ? #9a9893 : #ecebe7;
+        font-size: leaf.variant == "h1" ? 64px : leaf.variant == "h2" ? 52px : leaf.variant == "caption" ? 32px : 40px;
+    }
+    if leaf.kind == "button": Rectangle {
+        border-radius: 36px;
+        background: leaf.primary ? (b.pressed ? #c8c7c3 : #ecebe7) : (b.pressed ? #2a2927 : transparent);
+        border-width: leaf.primary ? 0px : 2px;
+        border-color: #4a4946;
+        HorizontalLayout {
+            padding-left: 40px;
+            padding-right: 40px;
+            Text {
+                text: leaf.text;
+                font-size: 40px;
+                vertical-alignment: center;
+                color: leaf.primary ? #000000 : #ecebe7;
+            }
+        }
+        b := TouchArea {
+            clicked => { root.tapped(leaf.id, leaf.scope); }
+        }
+    }
+    if leaf.kind == "checkbox": Rectangle {
+        HorizontalLayout {
+            spacing: 24px;
+            Rectangle {
+                width: 56px;
+                height: 56px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 12px;
+                border-width: 3px;
+                border-color: #ecebe7;
+                background: leaf.checked ? #ecebe7 : transparent;
+            }
+            Text {
+                text: leaf.text;
+                font-size: 40px;
+                vertical-alignment: center;
+                color: #ecebe7;
+            }
+        }
+        // outside the layout, so it covers the whole row
+        TouchArea {
+            clicked => { root.toggled(leaf.id, leaf.scope, !leaf.checked); }
+        }
+    }
+    if leaf.kind == "textfield": VerticalLayout {
+        Text {
+            text: leaf.text;
+            font-size: 30px;
+            color: #9a9893;
+        }
+        Text {
+            text: leaf.value;
+            font-size: 40px;
+            color: #ecebe7;
+        }
+        Rectangle {
+            height: 2px;
+            background: #4a4946;
+        }
+    }
+    if leaf.kind == "slider": Rectangle {
+        property <float> span: max(leaf.max - leaf.min, 0.0001);
+        // while dragging, the knob follows the finger; the value round trip to the data model
+        // would make it trail behind
+        property <float> at: t.pressed ? clamp(t.mouse-x / self.width, 0, 1) : clamp((leaf.number - leaf.min) / span, 0, 1);
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            height: 8px;
+            border-radius: 4px;
+            background: #3a3936;
+        }
+        Rectangle {
+            x: 0;
+            y: (parent.height - self.height) / 2;
+            width: parent.width * at;
+            height: 8px;
+            border-radius: 4px;
+            background: #ecebe7;
+        }
+        Rectangle {
+            x: parent.width * at - self.width / 2;
+            y: (parent.height - self.height) / 2;
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background: #ecebe7;
+        }
+        t := TouchArea {
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    root.slid(leaf.id, leaf.scope, leaf.min + clamp(self.mouse-x / self.width, 0, 1) * span);
+                }
+            }
+            moved => {
+                root.slid(leaf.id, leaf.scope, leaf.min + clamp(self.mouse-x / self.width, 0, 1) * span);
+            }
+        }
+    }
+    if leaf.kind == "divider": Rectangle {
+        background: #2a2927;
+    }
+}
 
 export component Ra inherits Window {
     in property <string> time: "--:--";
-    in-out property <int> taps;
+    in property <[BlockData]> blocks;
+    callback tapped(string, string);
+    callback toggled(string, string, bool);
+    callback slid(string, string, float);
     background: #000000;
     default-font-family: "Inter";
-    VerticalLayout {
+
+    if blocks.length == 0: VerticalLayout {
         alignment: center;
-        spacing: 24px;
         Text {
             text: root.time;
             color: #ecebe7;
             font-size: 160px;
             horizontal-alignment: center;
         }
-        Text {
-            text: root.taps == 0 ? "Ra" : "Ra (" + root.taps + ")";
-            color: #9a9893;
-            font-size: 48px;
-            horizontal-alignment: center;
-        }
     }
-    TouchArea {
-        clicked => { root.taps += 1; }
+    if blocks.length > 0: VerticalLayout {
+        padding: 48px;
+        spacing: 32px;
+        Text {
+            text: root.time;
+            color: #9a9893;
+            font-size: 40px;
+        }
+        Flickable {
+            // a flickable holds back touches to tell a scroll from a tap; only scroll when needed
+            interactive: self.viewport-height > self.height;
+            VerticalLayout {
+                alignment: start;
+                spacing: 32px;
+                for block in root.blocks: Rectangle {
+                    border-radius: 32px;
+                    background: block.card ? #161614 : transparent;
+                    VerticalLayout {
+                        padding: block.card ? 40px : 0px;
+                        spacing: 24px;
+                        for row in block.rows: HorizontalLayout {
+                            spacing: 24px;
+                            for leaf in row.leaves: Leaf {
+                                leaf: leaf;
+                                tapped(id, scope) => { root.tapped(id, scope); }
+                                toggled(id, scope, on) => { root.toggled(id, scope, on); }
+                                slid(id, scope, v) => { root.slid(id, scope, v); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
