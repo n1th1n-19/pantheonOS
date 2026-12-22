@@ -13,8 +13,24 @@ Surfaces appear while the model is still writing them.
 
 ## Renderer
 
-`a2ui-slint` (to be written in phase 5, as its own open-source crate) parses A2UI and draws each
-component with native Slint widgets. No Slint renderer exists yet.
+Two parts, so the protocol code can be used without Slint:
+
+- `crates/a2ui` (done) takes the message stream one JSON line at a time and keeps each surface's
+  components and data model. `view()` flattens a surface into what a phone draws: a column of
+  blocks, each a card or plain, each a list of rows of widgets. Slint has no recursive components,
+  so this fixed shape is what lets Ra draw any surface. Deeper nesting folds in: a column inside a
+  card stacks its rows, a column inside a row joins it.
+- Ra draws the blocks with native Slint widgets (next).
+
+Supported now: `Text`, `Row`, `Column`, `List`, `Card`, `Button`, `CheckBox`, `TextField`,
+`Slider` and `Divider`, with path bindings, templates (`children: {path, componentId}`) and
+relative paths inside them. A tap becomes an `action` message with its context resolved; typing,
+ticking or sliding writes back to the bound path. Function calls (`call`) are not run.
+
+The stream comes from a model, so `a2ui` treats it as untrusted: unknown components are skipped,
+and a surface is limited to 500 components, 16 levels of nesting, 2,000 visited components per
+view (shared children cannot multiply), 200 template items and 256 KB per message. A message that
+breaks a rule changes nothing.
 
 ## The Pantheon catalog
 
