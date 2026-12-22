@@ -97,8 +97,6 @@ pub fn run() -> Result<(), String> {
         touch: Touch::default(),
         wl_touch: None,
         waiting: false,
-        shown: None,
-        flush: false,
         ready: false,
         closed: false,
     };
@@ -157,9 +155,6 @@ struct App {
     wl_touch: Option<wl_touch::WlTouch>,
     /// A frame callback is pending: an animation runs and the next frame waits for it.
     waiting: bool,
-    /// The buffer last attached, and whether it still needs a second commit to reach the screen.
-    shown: Option<usize>,
-    flush: bool,
     /// The first frame is on screen and systemd was told.
     ready: bool,
     closed: bool,
@@ -198,11 +193,11 @@ impl App {
         let surface = self.layer.wl_surface();
         surface.damage_buffer(x, y, dw, dh);
         self.waiting = self.window.has_active_animations();
-        surface.frame(qh, FrameCallbackData(surface.clone()));
+        if self.waiting {
+            surface.frame(qh, FrameCallbackData(surface.clone()));
+        }
         self.buffers[i].attach_to(surface).expect("attach");
         self.layer.commit();
-        self.shown = Some(i);
-        self.flush = true;
         if !self.ready {
             self.ready = true;
             // systemd may now let Eos go (hand-over.sh)
@@ -378,15 +373,6 @@ impl CompositorHandler for App {
 
     fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {
         self.waiting = false;
-        if self.flush && !self.window.has_active_animations() {
-            self.flush = false;
-            if let Some(i) = self.shown {
-                let surface = self.layer.wl_surface();
-                surface.damage_buffer(0, 0, 1, 1);
-                self.buffers[i].attach_to(surface).expect("attach");
-                self.layer.commit();
-            }
-        }
     }
 
     fn surface_enter(

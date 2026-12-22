@@ -34,8 +34,8 @@ Measured with a test build under `phoc` (2026-12-22):
 | Peak memory, a scrolling list of 60 rows | 32 MB |
 | Full-screen redraw while scrolling | about 12.5 ms to render and 4 ms to copy |
 
-Touch was tested with a uinput touchscreen; the panel's own touch goes through the same `libinput`
-path in `phoc`.
+Touch works with the panel's own touchscreen (Himax, through `libinput` in `phoc`): each tap
+shows at once.
 
 ## At boot
 
@@ -50,13 +50,12 @@ under Eos, so the screen goes straight from the splash to Ra.
 On the F13 (2026-12-22): phoc and Eos start at 37.7 s after power on; Eos stops and Ra takes the
 screen at 40.8 s.
 
-## The hwcomposer backend shows each commit one frame late
+## Screenshots lag one commit
 
-On the F13, `phoc` on the hwcomposer backend puts a surface's commit on the screen only when the
-next commit arrives. Eos hides this because it commits on every frame while it moves. A screen that
-changes once, like Ra after a tap, would stay one change behind. So Ra asks for a frame callback
-with every commit, and when it arrives and nothing is animating, commits the same buffer once more
-with one pixel of damage.
+On the F13, `grim` under `phoc` on the hwcomposer backend returns the screen as it was one commit
+earlier: after Eos stops it still shows the logo, and after a tap the old count. The panel itself
+is up to date (checked by looking at it). Do not judge Ra from a single `grim` screenshot taken
+right after a change.
 
 ## Commands
 
