@@ -3,6 +3,11 @@
 //! This crate holds the parts that do not need a compositor: the pixel format, the touch to
 //! pointer mapping and the Slint platform. `run` (in the binary) connects them to phoc.
 
+mod hub;
+pub use hub::{Client, Hub, Lines};
+mod socket;
+pub use socket::Socket;
+
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -350,31 +355,20 @@ pub fn notify_ready(socket: Option<&std::ffi::OsStr>) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Applies an A2UI stream (one JSON message a line). Returns the surfaces, the id of the surface
-/// created last (the one Ra shows) and one error a bad line; bad lines are skipped.
-pub fn load(text: &str) -> (a2ui::Surfaces, Option<String>, Vec<String>) {
-    let (mut surfaces, mut shown, mut errors) = (a2ui::Surfaces::default(), None, Vec::new());
+/// Reads a file of A2UI messages, one per line, as client 0. Returns the surfaces and one error
+/// per bad line.
+pub fn load(text: &str) -> (Hub, Vec<String>) {
+    let (mut hub, mut errors) = (Hub::default(), Vec::new());
     for (n, line) in text
         .lines()
         .enumerate()
         .filter(|(_, l)| !l.trim().is_empty())
     {
-        match surfaces.apply(line) {
-            Ok(()) => {
-                let created = serde_json::from_str::<serde_json::Value>(line)
-                    .ok()
-                    .and_then(|m| {
-                        m.get("createSurface")?
-                            .get("surfaceId")?
-                            .as_str()
-                            .map(String::from)
-                    });
-                shown = created.or(shown);
-            }
-            Err(e) => errors.push(format!("line {}: {e}", n + 1)),
+        if let Err(e) = hub.apply(0, line) {
+            errors.push(format!("line {}: {e}", n + 1));
         }
     }
-    (surfaces, shown, errors)
+    (hub, errors)
 }
 
 /// Updates `model` to show `view` in place, if both have the same shape (same blocks, rows and

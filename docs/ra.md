@@ -86,8 +86,9 @@ ra still OUT.ppm [W H] [SURFACE.jsonl]    # write one frame; default 1080 2408
 
 ## Surfaces
 
-Ra draws A2UI surfaces ([generative-ui.md](generative-ui.md)) with the `a2ui` crate. For now it
-reads them from a file of A2UI messages, one per line, and shows the last surface created:
+Ra draws A2UI surfaces ([generative-ui.md](generative-ui.md)) with the `a2ui` crate. It takes
+them from a file of A2UI messages, one per line, and from programs over a socket (below). It shows
+the last surface created:
 
 ```sh
 ra run crates/ra/examples/today.jsonl
@@ -98,12 +99,31 @@ components. When only values change, Ra updates the widgets in place, so a drag 
 broken by a redraw.
 
 - Check boxes and sliders change the surface's data model at once.
-- A button prints its A2UI action message on stdout. It does nothing on the phone itself: the
-  action is for the assistant.
+- A button sends its A2UI action message to the program that made the surface. For a surface from
+  the file, Ra prints it on stdout. Ra does nothing else with it: the program decides what the
+  button does, usually by sending new data.
 - Text fields show their value but cannot be edited: there is no on-screen keyboard yet.
+
+## The socket
+
+Ra listens on `$XDG_RUNTIME_DIR/ra.sock` (`/run/pantheon-display/ra.sock` on the phone), or on
+`$RA_SOCKET` when it is set. The socket is mode 0600 and owned by root, because anything that can
+draw on the screen can draw buttons the user trusts. Apis `ui.render` will be the way for everything
+else.
+
+- A program connects and writes A2UI messages, one JSON object per line, up to the `a2ui` message
+  size limit.
+- A line Ra cannot apply gets a reply on the same connection: `{"error": "..."}`.
+- A program can update or delete only the surfaces it created. Using another program's surface ID
+  gets the error `surface <id> belongs to another program`.
+- Button actions go back on the connection of the program that owns the surface.
+- When a program hangs up, its surfaces are deleted, so a crashed program leaves nothing on screen.
+
+Example: `crates/ra/examples/today.jsonl` sent over the socket shows the Today card. The program
+answers `clearDone` with an `updateDataModel` for `/todo` that keeps only the items not done.
 
 ## Not done yet
 
 - The screens. With no surface, Ra shows the time until the home screen design is chosen.
-- Sending actions to the assistant (Apis, Thoth) instead of stdout.
+- Apis `ui.render`, and surfaces from the assistant (Thoth).
 - An on-screen keyboard.
