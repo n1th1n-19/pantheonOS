@@ -30,6 +30,8 @@ component Leaf inherits Rectangle {
     callback tapped(string, string);
     callback toggled(string, string, bool);
     callback slid(string, string, float);
+    callback focused(string, string);
+    in property <bool> editing;
     min-height: leaf.kind == "divider" ? 2px : 72px;
     // captions (a time, a count) keep their width; the text beside them takes the rest
     horizontal-stretch: leaf.kind == "slider" || leaf.kind == "textfield" || (leaf.kind == "text" && leaf.variant != "caption") ? 1 : 0;
@@ -88,20 +90,26 @@ component Leaf inherits Rectangle {
             clicked => { root.toggled(leaf.id, leaf.scope, !leaf.checked); }
         }
     }
-    if leaf.kind == "textfield": VerticalLayout {
-        Text {
-            text: leaf.text;
-            font-size: 30px;
-            color: #9a9893;
+    if leaf.kind == "textfield": Rectangle {
+        VerticalLayout {
+            Text {
+                text: leaf.text;
+                font-size: 30px;
+                color: #9a9893;
+            }
+            Text {
+                // a bar stands in for the cursor, which is always at the end
+                text: root.editing ? leaf.value + "|" : leaf.value;
+                font-size: 40px;
+                color: #ecebe7;
+            }
+            Rectangle {
+                height: root.editing ? 4px : 2px;
+                background: root.editing ? #ecebe7 : #4a4946;
+            }
         }
-        Text {
-            text: leaf.value;
-            font-size: 40px;
-            color: #ecebe7;
-        }
-        Rectangle {
-            height: 2px;
-            background: #4a4946;
+        TouchArea {
+            clicked => { root.focused(leaf.id, leaf.scope); }
         }
     }
     if leaf.kind == "slider": Rectangle {
@@ -147,12 +155,123 @@ component Leaf inherits Rectangle {
     }
 }
 
+// One key of the on-screen keyboard. `send` is what it types; the label is what it shows.
+component Key inherits Rectangle {
+    in property <string> label;
+    in property <string> send: label;
+    callback pressed(string);
+    border-radius: 16px;
+    background: t.pressed ? #4a4946 : #262523;
+    Text {
+        text: root.label;
+        font-size: 44px;
+        color: #ecebe7;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    t := TouchArea {
+        clicked => { root.pressed(root.send); }
+    }
+}
+
+// The on-screen keyboard: letters, and digits with the symbols a Wi-Fi password needs.
+component Keyboard inherits Rectangle {
+    callback typed(string);
+    callback done();
+    property <bool> shift;
+    property <bool> digits;
+    property <[[string]]> letters: [
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+        ["z", "x", "c", "v", "b", "n", "m"],
+    ];
+    property <[[string]]> symbols: [
+        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        ["@", "#", "$", "_", "&", "-", "+", "(", ")", "/"],
+        ["*", "\"", "'", ":", ";", "!", "?"],
+    ];
+    property <length> gap: 12px;
+    property <length> kw: (self.width - 32px - 9 * gap) / 10;
+    property <length> kh: 132px;
+    background: #0d0d0c;
+    VerticalLayout {
+        padding: 16px;
+        spacing: gap;
+        for row[i] in (digits ? symbols : letters): HorizontalLayout {
+            spacing: gap;
+            alignment: center;
+            if i == 2: Key {
+                width: kw * 1.5;
+                height: kh;
+                label: digits ? "," : (shift ? "⇧" : "⇪");
+                pressed => {
+                    if (digits) {
+                        root.typed(",");
+                    } else {
+                        shift = !shift;
+                    }
+                }
+            }
+            for k in row: Key {
+                width: kw;
+                height: kh;
+                label: shift ? k.to-uppercase() : k;
+                pressed(s) => {
+                    root.typed(s);
+                    shift = false;
+                }
+            }
+            if i == 2: Key {
+                width: kw * 1.5;
+                height: kh;
+                label: "⌫";
+                pressed(s) => { root.typed(s); }
+            }
+        }
+        HorizontalLayout {
+            spacing: gap;
+            Key {
+                width: kw * 1.5;
+                height: kh;
+                label: digits ? "abc" : "123";
+                pressed => {
+                    digits = !digits;
+                    shift = false;
+                }
+            }
+            Key {
+                height: kh;
+                horizontal-stretch: 1;
+                label: "space";
+                send: " ";
+                pressed(s) => { root.typed(s); }
+            }
+            Key {
+                width: kw;
+                height: kh;
+                label: ".";
+                pressed(s) => { root.typed(s); }
+            }
+            Key {
+                width: kw * 1.5;
+                height: kh;
+                label: "Done";
+                pressed => { root.done(); }
+            }
+        }
+    }
+}
+
 export component Ra inherits Window {
     in property <string> time: "--:--";
     in property <[BlockData]> blocks;
     callback tapped(string, string);
     callback toggled(string, string, bool);
     callback slid(string, string, float);
+    // the text field the keyboard types into; empty when the keyboard is closed
+    in-out property <string> editing-id;
+    in-out property <string> editing-scope;
+    callback typed(string, string, string);
     background: #000000;
     default-font-family: "Inter";
 
@@ -166,36 +285,50 @@ export component Ra inherits Window {
         }
     }
     if blocks.length > 0: VerticalLayout {
-        padding: 48px;
-        spacing: 32px;
-        Text {
-            text: root.time;
-            color: #9a9893;
-            font-size: 40px;
-        }
-        Flickable {
-            // a flickable holds back touches to tell a scroll from a tap; only scroll when needed
-            interactive: self.viewport-height > self.height;
-            VerticalLayout {
-                alignment: start;
-                spacing: 32px;
-                for block in root.blocks: Rectangle {
-                    border-radius: 32px;
-                    background: block.card ? #161614 : transparent;
-                    VerticalLayout {
-                        padding: block.card ? 40px : 0px;
-                        spacing: 24px;
-                        for row in block.rows: HorizontalLayout {
+        VerticalLayout {
+            padding: 48px;
+            spacing: 32px;
+            Text {
+                text: root.time;
+                color: #9a9893;
+                font-size: 40px;
+            }
+            Flickable {
+                // a flickable holds back touches to tell a scroll from a tap; only scroll when needed
+                interactive: self.viewport-height > self.height;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 32px;
+                    for block in root.blocks: Rectangle {
+                        border-radius: 32px;
+                        background: block.card ? #161614 : transparent;
+                        VerticalLayout {
+                            padding: block.card ? 40px : 0px;
                             spacing: 24px;
-                            for leaf in row.leaves: Leaf {
-                                leaf: leaf;
-                                tapped(id, scope) => { root.tapped(id, scope); }
-                                toggled(id, scope, on) => { root.toggled(id, scope, on); }
-                                slid(id, scope, v) => { root.slid(id, scope, v); }
+                            for row in block.rows: HorizontalLayout {
+                                spacing: 24px;
+                                for leaf in row.leaves: Leaf {
+                                    leaf: leaf;
+                                    tapped(id, scope) => { root.tapped(id, scope); }
+                                    toggled(id, scope, on) => { root.toggled(id, scope, on); }
+                                    slid(id, scope, v) => { root.slid(id, scope, v); }
+                                    editing: root.editing-id == leaf.id && root.editing-scope == leaf.scope;
+                                    focused(id, scope) => {
+                                        root.editing-id = id;
+                                        root.editing-scope = scope;
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            }
+        }
+        if root.editing-id != "": Keyboard {
+            typed(k) => { root.typed(root.editing-id, root.editing-scope, k); }
+            done => {
+                root.editing-id = "";
+                root.editing-scope = "";
             }
         }
     }

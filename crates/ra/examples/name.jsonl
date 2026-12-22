@@ -1,0 +1,3 @@
+{"version":"v0.9.1","createSurface":{"surfaceId":"name","catalogId":"https://a2ui.org/specification/v0_9_1/catalogs/basic/catalog.json"}}
+{"version":"v0.9.1","updateComponents":{"surfaceId":"name","components":[{"id":"root","component":"Card","child":"col"},{"id":"col","component":"Column","children":["title","name","save"]},{"id":"title","component":"Text","text":"Name your assistant","variant":"h2"},{"id":"name","component":"TextField","label":"Name","value":{"path":"/name"}},{"id":"save_label","component":"Text","text":"Save"},{"id":"save","component":"Button","child":"save_label","variant":"primary","action":{"event":{"name":"save","context":{"name":{"path":"/name"}}}}}]}}
+{"version":"v0.9.1","updateDataModel":{"surfaceId":"name","value":{"name":"Pantheon"}}}
