@@ -143,6 +143,14 @@ pub fn chat_body(model: &str, question: &str) -> Value {
     })
 }
 
+/// A one-token request sent at the wake phrase: the language model loads while the question is
+/// still being spoken. It uses the real system prompt so a free slot may already hold it.
+pub fn warm_body(model: &str) -> Value {
+    let mut b = chat_body(model, "");
+    b["max_tokens"] = json!(1);
+    b
+}
+
 /// The answer text from a chat response, without a `<think>` block.
 pub fn answer(body: &[u8]) -> Option<String> {
     let v: Value = serde_json::from_slice(body).ok()?;

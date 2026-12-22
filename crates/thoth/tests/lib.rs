@@ -140,3 +140,14 @@ fn the_wake_phrase_and_voice_are_settings_with_defaults() {
     assert_eq!(c.speaker, 10);
     assert_eq!(Config::parse("SPEAKER=x").speaker, 100);
 }
+
+#[test]
+fn the_warm_up_loads_the_model_and_caches_the_system_prompt() {
+    let w = thoth::warm_body("m");
+    let c = chat_body("m", "what time is it");
+    assert_eq!(w["model"], "m");
+    assert_eq!(w["max_tokens"], 1);
+    // same start as the real question, so the server reuses it from its cache
+    assert_eq!(w["messages"][0], c["messages"][0]);
+    assert_eq!(w["chat_template_kwargs"], c["chat_template_kwargs"]);
+}
