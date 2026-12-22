@@ -34,8 +34,28 @@ Measured with a test build under `phoc` (2026-12-22):
 | Peak memory, a scrolling list of 60 rows | 32 MB |
 | Full-screen redraw while scrolling | about 12.5 ms to render and 4 ms to copy |
 
-Touch was tested with a uinput touchscreen; the panel's own touch goes through the same `libinput`
-path in `phoc`.
+Touch works with the panel's own touchscreen (Himax, through `libinput` in `phoc`): each tap
+shows at once.
+
+## At boot
+
+`phoc` exits when the program given to `-E` exits, so it runs on its own in
+`pantheon-phoc.service`, and Eos and Ra are its clients (`BindsTo=`, so they stop with it).
+
+`pantheon-ra.service` is `Type=notify`: Ra tells systemd it is ready once its first frame is
+committed. Then `hand-over.sh` stops Eos, but not before Eos has been on screen for 3 seconds
+(`PANTHEON_SPLASH_SECONDS`), so the logo animation is never cut short. Ra is on the `Top` layer,
+under Eos, so the screen goes straight from the splash to Ra.
+
+On the F13 (2026-12-22): phoc and Eos start at 37.7 s after power on; Eos stops and Ra takes the
+screen at 40.8 s.
+
+## Screenshots lag one commit
+
+On the F13, `grim` under `phoc` on the hwcomposer backend returns the screen as it was one commit
+earlier: after Eos stops it still shows the logo, and after a tap the old count. The panel itself
+is up to date (checked by looking at it). Do not judge Ra from a single `grim` screenshot taken
+right after a change.
 
 ## Commands
 
@@ -46,7 +66,5 @@ ra still OUT.ppm [W H]      # write the placeholder screen; default 1080 2408
 
 ## Not done yet
 
-- Starting Ra at boot. `phoc` exits when the program given to `-E` exits, so `phoc` needs its own
-  unit before Eos can stop and leave the screen to Ra.
 - The screens. The placeholder shows the time until the home screen design is chosen.
 - Rendering A2UI surfaces ([generative-ui.md](generative-ui.md)).

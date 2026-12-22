@@ -54,16 +54,14 @@ partition read back from the phone matched the built image byte for byte.
 
 ## Service
 
-`pantheon-eos.service` waits for a running hwcomposer service
-(`/usr/lib/pantheon/wait-hwcomposer.sh` matches any version), then runs:
+`pantheon-phoc.service` waits for a running hwcomposer service
+(`/usr/lib/pantheon/wait-hwcomposer.sh` matches any version), then runs `phoc` with
+`WLR_BACKENDS=hwcomposer,libinput` and `EGL_PLATFORM=hwcomposer`. The Wayland socket is
+`/run/pantheon-display/wayland-0`; `wait-wayland.sh` holds the unit until it exists.
 
-```sh
-phoc -E "/usr/bin/eos run"
-```
-
-with `WLR_BACKENDS=hwcomposer,libinput` and `EGL_PLATFORM=hwcomposer`. The Wayland socket is in
-`/run/pantheon-display`. Eos is a full-screen layer-shell surface. It redraws only the logo's area,
-and only while the logo moves; between ripples it sleeps.
+`pantheon-eos.service` runs `eos run` as a client of that `phoc`. Eos is a full-screen
+layer-shell surface on the `Overlay` layer. It redraws only the logo's area, and only while the
+logo moves; between ripples it sleeps. Ra stops it once Ra has drawn (see [ra.md](ra.md)).
 
 On the F13, phoc uses about 65 MB and Eos 12 MB.
 
@@ -80,5 +78,4 @@ Font License 1.1) by `crates/eos/assets/word.sh`, so the phone needs no font eng
 
 ## Not done yet
 
-- Stopping Eos when Ra starts. Ra does not exist yet, so the splash stays on screen.
 - Shutdown and charging screens.

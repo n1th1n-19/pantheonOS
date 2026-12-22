@@ -148,3 +148,20 @@ pub fn still(width: usize, height: usize, time: &str) -> Vec<Argb> {
     render(&window, &mut frame, width);
     frame
 }
+
+/// Tells systemd (a `Type=notify` unit) that Ra is ready. `socket` is `$NOTIFY_SOCKET`: a path,
+/// or `@name` for an abstract socket. Without one, Ra was not started by systemd.
+pub fn notify_ready(socket: Option<&std::ffi::OsStr>) -> std::io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::net::{SocketAddr, UnixDatagram};
+    let Some(socket) = socket else { return Ok(()) };
+    let addr = match socket.as_bytes() {
+        [b'@', name @ ..] => {
+            use std::os::linux::net::SocketAddrExt;
+            SocketAddr::from_abstract_name(name)?
+        }
+        _ => SocketAddr::from_pathname(socket)?,
+    };
+    UnixDatagram::unbound()?.send_to_addr(b"READY=1", &addr)?;
+    Ok(())
+}

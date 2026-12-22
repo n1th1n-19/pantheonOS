@@ -97,6 +97,7 @@ pub fn run() -> Result<(), String> {
         touch: Touch::default(),
         wl_touch: None,
         waiting: false,
+        ready: false,
         closed: false,
     };
     while !app.closed {
@@ -154,6 +155,8 @@ struct App {
     wl_touch: Option<wl_touch::WlTouch>,
     /// A frame callback is pending: an animation runs and the next frame waits for it.
     waiting: bool,
+    /// The first frame is on screen and systemd was told.
+    ready: bool,
     closed: bool,
 }
 
@@ -195,6 +198,13 @@ impl App {
         }
         self.buffers[i].attach_to(surface).expect("attach");
         self.layer.commit();
+        if !self.ready {
+            self.ready = true;
+            // systemd may now let Eos go (hand-over.sh)
+            if let Err(e) = ra::notify_ready(std::env::var_os("NOTIFY_SOCKET").as_deref()) {
+                eprintln!("ra: telling systemd it is ready: {e}");
+            }
+        }
     }
 
     fn send(&self, events: Vec<WindowEvent>) {
