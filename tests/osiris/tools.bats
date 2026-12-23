@@ -26,7 +26,7 @@ teardown() { rm -rf "$T"; }
 
 @test "packages the tools as an armhf deb in /usr/bin" {
   mkdir -p "$T/bin"
-  for t in horus mimir hermes metis apis eos ra thor; do printf '%s' "$t" >"$T/bin/$t"; done
+  for t in horus mimir hermes metis apis eos ra thor gaia; do printf '%s' "$t" >"$T/bin/$t"; done
   PANTHEON_PACKAGE_ONLY="$T/bin" PANTHEON_TOOLS_VERSION=0.1.0 run "$SCRIPT" --out "$T/out"
   [ "$status" -eq 0 ]
   deb="$T/out/pantheon-tools_0.1.0_armhf.deb"
@@ -36,7 +36,7 @@ teardown() { rm -rf "$T"; }
   grep -qx 'Architecture: armhf' "$T/x/control"
   # mktemp folders are 0700; the package root must not carry that onto /
   grep -Eq "^drwxr-xr-x .* \./\$" "$T/x/list"
-  for t in horus mimir hermes metis apis eos ra thor; do
+  for t in horus mimir hermes metis apis eos ra thor gaia; do
     grep -Eq "^-rwxr-xr-x .* \./usr/bin/$t$" "$T/x/list"
   done
 }

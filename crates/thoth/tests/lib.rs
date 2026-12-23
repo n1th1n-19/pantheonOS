@@ -164,3 +164,13 @@ fn the_assistant_answers_to_the_name_the_owner_gave_it() {
     let system = b["messages"][0]["content"].as_str().unwrap();
     assert!(system.starts_with("You are Zero, "), "{system}");
 }
+
+#[test]
+fn the_owners_settings_come_after_the_phones_and_win() {
+    let c = Config::parse("NAME=Pantheon\nSPEAKER=10\nNAME=Zero\n");
+    assert_eq!((c.name.as_str(), c.speaker), ("Zero", 10));
+    assert_eq!(
+        thoth::owner_conf("/home/p"),
+        "/home/p/.config/pantheon/thoth.conf"
+    );
+}

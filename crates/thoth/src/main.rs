@@ -12,8 +12,8 @@ use std::os::unix::net::UnixStream;
 use std::process::{Child, Command, Stdio};
 use std::time::Instant;
 use thoth::{
-    Config, Endpointer, PreRoll, Turn, answer, bpe_pieces, card, card_data, chat_body, spoken,
-    wake, warm_body, without_wake,
+    Config, Endpointer, PreRoll, Turn, answer, bpe_pieces, card, card_data, chat_body, owner_conf,
+    spoken, wake, warm_body, without_wake,
 };
 
 const RATE: i32 = 16000;
@@ -245,9 +245,13 @@ fn question(voice: &Voice, start: Vec<f32>, mic: &mut impl Read) -> Option<Vec<f
 }
 
 fn main() {
-    let cfg =
-        Config::parse(&std::fs::read_to_string("/etc/pantheon/thoth.conf").unwrap_or_default());
     let home = std::env::var("HOME").unwrap_or_default();
+    let read = |p: &str| std::fs::read_to_string(p).unwrap_or_default();
+    let cfg = Config::parse(&format!(
+        "{}\n{}",
+        read("/etc/pantheon/thoth.conf"),
+        read(&owner_conf(&home))
+    ));
     // shortcut: one token file in the user's config; Anubis takes over tokens in phase 5
     let token = std::fs::read_to_string(format!("{home}/.config/pantheon/hermes-token"))
         .unwrap_or_default()

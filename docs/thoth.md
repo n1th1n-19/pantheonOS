@@ -86,11 +86,13 @@ Settings are in `/etc/pantheon/thoth.conf`:
 | `SPEAKER` | `100` | speaker number in the voice model |
 | `NAME` | `Pantheon` | the assistant's name, given to the language model |
 
-To rename the assistant, set `NAME`. Without `WAKE`, Thoth spells "Hey" and the name with the keyword
-model's `bpe.model` and logs the phrase at start (`thoth: wake phrase ▁HE Y ▁ Z ER O :2.0 #0.15
-@HEY_ZERO`). It picks the split with the best total score, as sentencepiece does; for 15 names it
-gave the same pieces as sentencepiece. A name the pieces cannot spell, such as one with a digit or an
-accented letter, falls back to "Hey Pantheon".
+To rename the assistant, run `gaia name` ([onboarding.md](onboarding.md)) or set `NAME`. Thoth
+reads `~/.config/pantheon/thoth.conf` after `/etc/pantheon/thoth.conf`, so the owner's settings
+win. Without `WAKE`, Thoth spells "Hey" and the name with the keyword model's `bpe.model` and logs
+the phrase at start (`thoth: wake phrase ▁HE Y ▁ Z ER O :2.0 #0.15 @HEY_ZERO`). It picks the split
+with the best total score, as sentencepiece does; for 15 names it gave the same pieces as
+sentencepiece. A name the pieces cannot spell, such as one with a digit or an accented letter,
+falls back to "Hey Pantheon".
 
 `THOTH_DEBUG=1` logs the microphone level every 2 s and saves each question to
 `/tmp/thoth-question.wav`.

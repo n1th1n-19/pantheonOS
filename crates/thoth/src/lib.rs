@@ -56,6 +56,12 @@ impl Config {
     }
 }
 
+/// The owner's settings (Gaia writes `NAME` here), read after `/etc/pantheon/thoth.conf` so
+/// they win.
+pub fn owner_conf(home: &str) -> String {
+    format!("{home}/.config/pantheon/thoth.conf")
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Turn {
     Listening,
