@@ -73,4 +73,8 @@ Thoth so the wake phrase becomes "Hey" and the new name ([thoth.md](thoth.md)).
 the voice model. A tap says "Hello, I am" and the assistant's name in that voice. Save writes
 `SPEAKER=` to the same file and restarts Thoth.
 
-The other steps, the first-boot start and the preseed file come later.
+`gaia setup` runs both steps in order, then writes `~/.config/pantheon/setup-done`. The user unit
+`pantheon-gaia.service` runs it at login until that file exists, so setup appears on first boot and
+not after. If Ra's socket is not up yet, the unit tries again every 5 seconds.
+
+The other steps and the preseed file come later.

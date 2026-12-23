@@ -23,7 +23,7 @@ chmod 755 /usr/lib/pantheon/usb-net.sh /usr/lib/pantheon/apex-mount.sh /usr/lib/
 chmod 755 /usr/lib/pantheon/asclepius/*.sh
 ln -sf /usr/lib/pantheon/asclepius/asclepius.sh /usr/bin/asclepius
 systemctl enable ssh pantheon-usb-net.service pantheon-apex.service pantheon-charge-limit.service pantheon-athena.service pantheon-hermes.service pantheon-apis.service pantheon-phoc.service pantheon-eos.service pantheon-ra.service pantheon-touch-boost.service
-systemctl --global enable pantheon-thoth.service
+systemctl --global enable pantheon-thoth.service pantheon-gaia.service
 systemctl enable lxc@android.service 2>/dev/null || true
 # lxc-net builds a bridge for container networking; the Android container shares the host's
 # network (lxc.net.0.type = none), and Halium kernels often lack bridges, so it only fails

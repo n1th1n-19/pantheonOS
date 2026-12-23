@@ -143,3 +143,9 @@ pub fn chosen(speaker: i32) -> String {
         "value": {"speaker": speaker, "picked": picked_text(speaker)}}})
     .to_string()
 }
+
+/// Written when `gaia setup` finishes, so first-run setup does not start again
+/// (`pantheon-gaia.service` checks for it).
+pub fn setup_done(home: &str) -> String {
+    format!("{home}/.config/pantheon/setup-done")
+}
