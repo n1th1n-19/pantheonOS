@@ -84,6 +84,7 @@ Settings are in `/etc/pantheon/thoth.conf`:
 | `MODELS` | `/userdata/pantheon/voice` | the voice models |
 | `WAKE` | "Hey" and `NAME` | wake phrase, in the keyword model's pieces |
 | `SPEAKER` | `100` | speaker number in the voice model |
+| `REPLIES` | `short` | `detailed` for answers of a few sentences instead of one or two |
 | `NAME` | `Pantheon` | the assistant's name, given to the language model |
 
 To rename the assistant, run `gaia name` ([onboarding.md](onboarding.md)) or set `NAME`. Thoth

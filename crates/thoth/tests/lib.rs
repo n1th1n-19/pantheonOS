@@ -1,5 +1,9 @@
 use thoth::{Config, Endpointer, PreRoll, Turn, answer, chat_body, spoken, without_wake};
 
+fn cfg(model: &str, name: &str) -> Config {
+    Config::parse(&format!("MODEL={model}\nNAME={name}"))
+}
+
 #[test]
 fn a_pause_after_speech_ends_the_turn() {
     let mut e = Endpointer::new(100);
@@ -45,7 +49,10 @@ fn endless_speech_is_cut_at_fifteen_seconds() {
 
 #[test]
 fn asks_hermes_for_a_short_spoken_answer() {
-    let b = chat_body("qwen3.5-0.8b", "Pantheon", "what is the capital of Spain");
+    let b = chat_body(
+        &cfg("qwen3.5-0.8b", "Pantheon"),
+        "what is the capital of Spain",
+    );
     assert_eq!(b["model"], "qwen3.5-0.8b");
     assert_eq!(b["stream"], false);
     assert_eq!(b["messages"][0]["role"], "system");
@@ -83,7 +90,7 @@ fn config_has_generic_defaults_and_reads_key_values() {
 
 #[test]
 fn spoken_answers_are_short_and_skip_thinking() {
-    let b = chat_body("qwen3.5-0.8b", "Pantheon", "hi");
+    let b = chat_body(&cfg("qwen3.5-0.8b", "Pantheon"), "hi");
     assert_eq!(b["max_tokens"], 120);
     assert_eq!(b["chat_template_kwargs"]["enable_thinking"], false);
 }
@@ -99,7 +106,7 @@ fn keeps_the_last_seconds_so_the_question_is_not_cut() {
 
 #[test]
 fn the_model_knows_a_question_may_start_with_the_wake_phrase() {
-    let b = chat_body("m", "Pantheon", "Hey, Pandhien, what time is it?");
+    let b = chat_body(&cfg("m", "Pantheon"), "Hey, Pandhien, what time is it?");
     assert!(
         b["messages"][0]["content"]
             .as_str()
@@ -147,8 +154,8 @@ fn the_wake_phrase_and_voice_are_settings_with_defaults() {
 
 #[test]
 fn the_warm_up_loads_the_model_and_caches_the_system_prompt() {
-    let w = thoth::warm_body("m", "Zero");
-    let c = chat_body("m", "Zero", "what time is it");
+    let w = thoth::warm_body(&cfg("m", "Zero"));
+    let c = chat_body(&cfg("m", "Zero"), "what time is it");
     assert_eq!(w["model"], "m");
     assert_eq!(w["max_tokens"], 1);
     // same start as the real question, so the server reuses it from its cache
@@ -160,7 +167,7 @@ fn the_warm_up_loads_the_model_and_caches_the_system_prompt() {
 fn the_assistant_answers_to_the_name_the_owner_gave_it() {
     assert_eq!(Config::parse("").name, "Pantheon");
     assert_eq!(Config::parse("NAME=Zero").name, "Zero");
-    let b = chat_body("m", "Zero", "what is your name");
+    let b = chat_body(&cfg("m", "Zero"), "what is your name");
     let system = b["messages"][0]["content"].as_str().unwrap();
     assert!(system.starts_with("You are Zero, "), "{system}");
 }
@@ -173,4 +180,16 @@ fn the_owners_settings_come_after_the_phones_and_win() {
         thoth::owner_conf("/home/p"),
         "/home/p/.config/pantheon/thoth.conf"
     );
+}
+
+#[test]
+fn the_owner_can_ask_for_detailed_replies() {
+    let short = chat_body(&Config::parse(""), "why is the sky blue");
+    let long = chat_body(&Config::parse("REPLIES=detailed"), "why is the sky blue");
+    let system = |b: &serde_json::Value| b["messages"][0]["content"].as_str().unwrap().to_string();
+    assert!(system(&short).contains("one or two short sentences"));
+    assert!(system(&long).contains("a few sentences"));
+    assert!(long["max_tokens"].as_u64() > short["max_tokens"].as_u64());
+    assert!(!Config::parse("REPLIES=short").detailed);
+    assert!(Config::parse("REPLIES=detailed").detailed);
 }
