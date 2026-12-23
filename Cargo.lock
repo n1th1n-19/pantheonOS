@@ -1399,6 +1399,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gaia"
+version = "0.1.0"
+dependencies = [
+ "a2ui",
+ "serde_json",
+ "thoth",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"

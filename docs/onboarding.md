@@ -8,7 +8,7 @@ answer can be changed later.
 | 1. Welcome | language, region, time zone | locale, time zone |
 | 2. Wi-Fi | network and password, or scan a QR code | Iris |
 | 3. Security | a 6-digit PIN, encryption on or off, a kill switch demo | Anubis, Nemesis |
-| 4. Name your assistant | a name, the wake phrase (`Hey <name>` or `<name>`), a voice from Piper previews, short or detailed replies | stored in `~/.config/pantheon/assistant.toml` |
+| 4. Name your assistant | a name, the wake phrase (`Hey <name>` or `<name>`), a voice from Piper previews, short or detailed replies | `NAME` in `~/.config/pantheon/thoth.conf` |
 | 5. Teach it your voice | say the wake phrase five times and one sentence | tunes the wake phrase and enrolls the voice match; warns when a name is short or common |
 | 6. Brains | Local, Cloud or Hybrid | see below |
 | 7. Plugins | toggles with each plugin's permissions shown | Prometheus |
@@ -55,3 +55,18 @@ Read-only by default. Content is synced into local encrypted storage so answers 
 The same answers can be written to `/boot/pantheon/gaia.toml` before first boot, for phones without
 a screen or for setting up a phone from a laptop. `hermod gaia export` and `hermod gaia import`
 copy answers between phones. The file format is defined in phase 5.
+
+## What runs today
+
+`gaia name` is step 4's name, the first step built. It shows a "Name your assistant" card on Ra
+with the current name in a text field. Save checks the name and writes `NAME=` to
+`~/.config/pantheon/thoth.conf`, which Thoth reads after `/etc/pantheon/thoth.conf`, then restarts
+Thoth so the wake phrase becomes "Hey" and the new name ([thoth.md](thoth.md)).
+
+- An empty name, or one longer than 24 letters, is refused on the card.
+- With the keyword model's `bpe.model` installed, a name the wake phrase cannot spell (a digit or
+  an accented letter) is refused too.
+- Gaia reaches Ra over its socket, so it runs as a user in the `video` group (the `pantheon`
+  user is).
+
+The other steps, the first-boot start and the preseed file come later.

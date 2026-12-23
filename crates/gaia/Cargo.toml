@@ -1,0 +1,14 @@
+[package]
+name = "gaia"
+version = "0.1.0"
+description = "PantheonOS first-run setup: the owner names the assistant on Ra"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde_json = "1"
+thoth = { path = "../thoth" }
+
+[dev-dependencies]
+a2ui = { path = "../a2ui" }
