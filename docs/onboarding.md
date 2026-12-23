@@ -58,6 +58,10 @@ copy answers between phones. The file format is defined in phase 5.
 
 ## What runs today
 
+`gaia timezone` is step 1's time zone. The owner types part of a city and taps Find; up to four
+zones from `zone1970.tab` with that text in their name appear as buttons. A tap sets the zone with
+`timedatectl` and restarts Ra, whose clock reads the zone only when it starts.
+
 `gaia name` is step 4's name, the first step built. It shows a "Name your assistant" card on Ra
 with the current name in a text field. Save checks the name and writes `NAME=` to
 `~/.config/pantheon/thoth.conf`, which Thoth reads after `/etc/pantheon/thoth.conf`, then restarts
@@ -76,7 +80,8 @@ the voice model. A tap says "Hello, I am" and the assistant's name in that voice
 `gaia replies` is step 4's reply length. A tap on Short or Detailed writes `REPLIES=` and restarts
 Thoth; detailed answers run to a few sentences instead of one or two.
 
-`gaia setup` runs the three steps in order, then writes `~/.config/pantheon/setup-done`. The user unit
+`gaia setup` runs the four steps in order, time zone first, then writes
+`~/.config/pantheon/setup-done` and restarts Ra for the new zone. The user unit
 `pantheon-gaia.service` runs it at login until that file exists, so setup appears on first boot and
 not after. If Ra's socket is not up yet, the unit tries again every 5 seconds.
 
