@@ -177,3 +177,99 @@ pub fn replies(line: &str) -> Option<String> {
     let a = v.get("action")?;
     (a["name"] == "replies").then(|| a["context"]["replies"].as_str().map(String::from))?
 }
+
+/// Matches the card has room for.
+const MAX_ZONES: usize = 4;
+
+/// Installed zones whose name contains `city` (any case; spaces match the `_` in names).
+pub fn find_zones(all: &[String], city: &str) -> Vec<String> {
+    let q = city.trim().to_lowercase().replace(' ', "_");
+    if q.is_empty() {
+        return vec![];
+    }
+    all.iter()
+        .filter(|z| z.to_lowercase().contains(&q))
+        .take(MAX_ZONES)
+        .cloned()
+        .collect()
+}
+
+fn zone_components(matches: &[String]) -> Value {
+    let mut children = vec!["title", "hint", "now", "city", "find", "note"]
+        .into_iter()
+        .map(String::from)
+        .collect::<Vec<_>>();
+    let mut components = vec![
+        json!({"id": "root", "component": "Card", "child": "col"}),
+        json!({"id": "title", "component": "Text", "text": "Pick your time zone", "variant": "h2"}),
+        json!({"id": "hint", "component": "Text", "text": "Type your city and tap Find.", "variant": "caption"}),
+        json!({"id": "now", "component": "Text", "text": {"path": "/now"}}),
+        json!({"id": "city", "component": "TextField", "label": "City", "value": {"path": "/city"}}),
+        json!({"id": "note", "component": "Text", "text": {"path": "/note"}}),
+        json!({"id": "find_label", "component": "Text", "text": "Find"}),
+        json!({"id": "find", "component": "Button", "child": "find_label", "variant": "primary",
+               "action": {"event": {"name": "find", "context": {"city": {"path": "/city"}}}}}),
+    ];
+    for (i, z) in matches.iter().enumerate() {
+        components.push(json!({"id": format!("zone{i}_label"), "component": "Text", "text": z}));
+        components.push(json!({"id": format!("zone{i}"), "component": "Button",
+                               "child": format!("zone{i}_label"),
+                               "action": {"event": {"name": "zone", "context": {"zone": z}}}}));
+        children.push(format!("zone{i}"));
+    }
+    components.push(json!({"id": "col", "component": "Column", "children": children}));
+    Value::Array(components)
+}
+
+/// The "Pick your time zone" card, showing the `current` zone.
+pub fn zone_card(current: &str) -> Vec<String> {
+    lines(
+        zone_components(&[]),
+        json!({"now": format!("Now: {current}"), "city": "", "note": ""}),
+    )
+}
+
+/// Updates the time zone card with the zones found for `city`.
+pub fn zone_matches(city: &str, matches: &[String]) -> Vec<String> {
+    let note = if matches.is_empty() {
+        format!("No time zone has \"{}\" in its name.", city.trim())
+    } else {
+        String::new()
+    };
+    vec![
+        json!({"version": VERSION, "updateComponents": {"surfaceId": SURFACE,
+            "components": zone_components(matches)}})
+        .to_string(),
+        json!({"version": VERSION, "updateDataModel": {"surfaceId": SURFACE,
+            "path": "/note", "value": note}})
+        .to_string(),
+    ]
+}
+
+/// What the owner tapped on the time zone card.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ZoneTap {
+    Find(String),
+    Pick(String),
+}
+
+/// The tap in an action line from Ra. A picked zone must be one of `all`, the installed zones.
+pub fn zone_tap(line: &str, all: &[String]) -> Option<ZoneTap> {
+    let v: Value = serde_json::from_str(line).ok()?;
+    let a = v.get("action")?;
+    match a["name"].as_str()? {
+        "find" => Some(ZoneTap::Find(a["context"]["city"].as_str()?.to_string())),
+        "zone" => {
+            let z = a["context"]["zone"].as_str()?;
+            all.iter()
+                .any(|x| x == z)
+                .then(|| ZoneTap::Pick(z.to_string()))
+        }
+        _ => None,
+    }
+}
+
+/// The zone name in the target of `/etc/localtime`, which may be absolute or relative.
+pub fn zone_of(link: &str) -> Option<String> {
+    link.split_once("zoneinfo/").map(|(_, z)| z.to_string())
+}

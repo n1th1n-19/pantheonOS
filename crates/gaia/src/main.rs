@@ -1,11 +1,12 @@
-//! `gaia name` and `gaia voice`: ask the owner on Ra what the assistant is called and how it
-//! sounds, save the answer for Thoth and restart Thoth so it applies.
+//! Gaia's steps on Ra: the time zone, then what the assistant is called, how it sounds and how
+//! long its answers are. Assistant settings go to Thoth, which restarts so they apply.
 
 use std::io::{BufRead, BufReader, Lines, Write};
 use std::os::unix::net::UnixStream;
 use std::process::{Command, ExitCode};
 
-const USAGE: &str = "usage: gaia name    ask for the assistant's name on Ra
+const USAGE: &str = "usage: gaia timezone  pick the phone's time zone on Ra
+       gaia name    ask for the assistant's name on Ra
        gaia voice   let the owner hear and pick the assistant's voice on Ra
        gaia replies let the owner choose short or detailed answers on Ra
        gaia setup   all steps, then mark first-run setup done";
@@ -19,6 +20,10 @@ fn main() -> ExitCode {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["timezone"] => timezone().map(|z| {
+            restart_ra();
+            format!("the time zone is {z}")
+        }),
         ["name"] => name().map(|n| format!("the assistant is called {n}")),
         ["voice"] => voice().map(|v| format!("the assistant speaks with speaker {v}")),
         ["replies"] => replies().map(|r| format!("answers are {r}")),
@@ -99,15 +104,71 @@ fn ra_error(line: &str) -> Result<(), String> {
 }
 
 fn setup() -> Result<String, String> {
+    let z = timezone()?;
     let n = name()?;
     let v = voice()?;
     let r = replies()?;
     let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
     let done = gaia::setup_done(&home);
     std::fs::write(&done, "").map_err(|e| format!("{done}: {e}"))?;
+    // last, as it closes every surface on Ra; setup is marked done so it does not start again
+    restart_ra();
     Ok(format!(
-        "setup is done: {n} speaks with speaker {v}, {r} answers"
+        "setup is done: {z}, {n} speaks with speaker {v}, {r} answers"
     ))
+}
+
+const ZONES: &str = "/usr/share/zoneinfo/zone1970.tab";
+
+/// The time zone the owner picks, set for the whole phone. Ra keeps the zone it started with, so
+/// it needs [`restart_ra`] afterwards.
+fn timezone() -> Result<String, String> {
+    let table = std::fs::read_to_string(ZONES).map_err(|e| format!("{ZONES}: {e}"))?;
+    let mut all: Vec<String> = table
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split('\t').nth(2).map(String::from))
+        .collect();
+    all.sort();
+    let current = std::fs::read_link("/etc/localtime")
+        .ok()
+        .and_then(|p| gaia::zone_of(p.to_str()?))
+        .unwrap_or_else(|| "unknown".into());
+    let (mut ra, lines) = show(gaia::zone_card(&current))?;
+    for line in lines {
+        let line = line.map_err(|e| e.to_string())?;
+        match gaia::zone_tap(&line, &all) {
+            Some(gaia::ZoneTap::Find(city)) => {
+                for l in gaia::zone_matches(&city, &gaia::find_zones(&all, &city)) {
+                    writeln!(ra, "{l}").map_err(|e| e.to_string())?;
+                }
+            }
+            Some(gaia::ZoneTap::Pick(z)) => {
+                let set = Command::new("sudo")
+                    .args(["-n", "timedatectl", "set-timezone", &z])
+                    .status()
+                    .is_ok_and(|s| s.success());
+                return if set {
+                    Ok(z)
+                } else {
+                    Err(format!("could not set the time zone to {z}"))
+                };
+            }
+            None => ra_error(&line)?,
+        }
+    }
+    Err("Ra closed the connection".into())
+}
+
+/// Restarts Ra so its clock reads the new time zone.
+fn restart_ra() {
+    let restarted = Command::new("sudo")
+        .args(["-n", "systemctl", "restart", "pantheon-ra"])
+        .status()
+        .is_ok_and(|s| s.success());
+    if !restarted {
+        eprintln!("gaia: Ra did not restart; its clock shows the new time zone at its next start");
+    }
 }
 
 fn name() -> Result<String, String> {
