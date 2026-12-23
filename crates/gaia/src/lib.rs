@@ -20,12 +20,16 @@ pub fn card(name: &str) -> Vec<String> {
         {"id": "save", "component": "Button", "child": "save_label", "variant": "primary",
          "action": {"event": {"name": "save", "context": {"name": {"path": "/name"}}}}},
     ]);
+    lines(components, json!({"name": name, "error": ""}))
+}
+
+/// Ra's lines for a Gaia card: the surface, its components and its data.
+fn lines(components: Value, data: Value) -> Vec<String> {
     [
         json!({"version": VERSION, "createSurface": {"surfaceId": SURFACE,
             "catalogId": "https://a2ui.org/specification/v0_9_1/catalogs/basic/catalog.json"}}),
         json!({"version": VERSION, "updateComponents": {"surfaceId": SURFACE, "components": components}}),
-        json!({"version": VERSION, "updateDataModel": {"surfaceId": SURFACE,
-            "value": {"name": name, "error": ""}}}),
+        json!({"version": VERSION, "updateDataModel": {"surfaceId": SURFACE, "value": data}}),
     ]
     .iter()
     .map(Value::to_string)
@@ -57,14 +61,15 @@ pub fn check(name: &str, pieces: Option<&[(String, f32)]>) -> Result<String, Str
     Ok(name.to_string())
 }
 
-/// `conf` (Thoth's `KEY=VALUE` lines) with `NAME` set to `name`.
-pub fn set_name(conf: &str, name: &str) -> String {
+/// `conf` (Thoth's `KEY=VALUE` lines) with `key` set to `value`.
+pub fn set(conf: &str, key: &str, value: &str) -> String {
+    let prefix = format!("{key}=");
     let mut out: String = conf
         .lines()
-        .filter(|l| !l.trim_start().starts_with("NAME="))
+        .filter(|l| !l.trim_start().starts_with(&prefix))
         .map(|l| format!("{l}\n"))
         .collect();
-    out.push_str(&format!("NAME={name}\n"));
+    out.push_str(&format!("{prefix}{value}\n"));
     out
 }
 
@@ -72,5 +77,69 @@ pub fn set_name(conf: &str, name: &str) -> String {
 pub fn error(message: &str) -> String {
     json!({"version": VERSION, "updateDataModel": {"surfaceId": SURFACE, "path": "/error",
         "value": message}})
+    .to_string()
+}
+
+/// Speakers of the voice model offered in `gaia voice`: the four checked in a speech to text
+/// round trip (see Thoth's default `SPEAKER`).
+pub const VOICES: [i32; 4] = [0, 10, 50, 100];
+
+fn picked_text(speaker: i32) -> String {
+    match VOICES.iter().position(|&v| v == speaker) {
+        Some(i) => format!("Voice {} is picked.", i + 1),
+        None => format!("Speaker {speaker} is picked."),
+    }
+}
+
+/// The "Pick a voice" card: one button per voice to hear it, and Save.
+pub fn voice_card(speaker: i32) -> Vec<String> {
+    let mut components = vec![
+        json!({"id": "root", "component": "Card", "child": "col"}),
+        json!({"id": "col", "component": "Column", "children": ["title", "hint", "voices", "picked", "save"]}),
+        json!({"id": "title", "component": "Text", "text": "Pick a voice", "variant": "h2"}),
+        json!({"id": "hint", "component": "Text", "text": "Tap a voice to hear it.", "variant": "caption"}),
+        json!({"id": "voices", "component": "Row",
+               "children": (0..VOICES.len()).map(|i| format!("voice{i}")).collect::<Vec<_>>()}),
+        json!({"id": "picked", "component": "Text", "text": {"path": "/picked"}}),
+        json!({"id": "save_label", "component": "Text", "text": "Save"}),
+        json!({"id": "save", "component": "Button", "child": "save_label", "variant": "primary",
+               "action": {"event": {"name": "save", "context": {"speaker": {"path": "/speaker"}}}}}),
+    ];
+    for (i, v) in VOICES.iter().enumerate() {
+        components.push(json!({"id": format!("voice{i}_label"), "component": "Text",
+                               "text": format!("Voice {}", i + 1)}));
+        components.push(json!({"id": format!("voice{i}"), "component": "Button",
+                               "child": format!("voice{i}_label"),
+                               "action": {"event": {"name": "try", "context": {"speaker": v}}}}));
+    }
+    lines(
+        Value::Array(components),
+        json!({"speaker": speaker, "picked": picked_text(speaker)}),
+    )
+}
+
+/// What the owner tapped on the voice card.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Pick {
+    Try(i32),
+    Save(i32),
+}
+
+/// The tap in an action line from Ra; `None` for any other line.
+pub fn picked(line: &str) -> Option<Pick> {
+    let v: Value = serde_json::from_str(line).ok()?;
+    let a = v.get("action")?;
+    let speaker = i32::try_from(a["context"]["speaker"].as_i64()?).ok()?;
+    match a["name"].as_str()? {
+        "try" => Some(Pick::Try(speaker)),
+        "save" => Some(Pick::Save(speaker)),
+        _ => None,
+    }
+}
+
+/// Marks `speaker` as the picked voice on the card.
+pub fn chosen(speaker: i32) -> String {
+    json!({"version": VERSION, "updateDataModel": {"surfaceId": SURFACE,
+        "value": {"speaker": speaker, "picked": picked_text(speaker)}}})
     .to_string()
 }
