@@ -7,7 +7,8 @@ use std::process::{Command, ExitCode};
 
 const USAGE: &str = "usage: gaia name    ask for the assistant's name on Ra
        gaia voice   let the owner hear and pick the assistant's voice on Ra
-       gaia setup   both steps, then mark first-run setup done";
+       gaia replies let the owner choose short or detailed answers on Ra
+       gaia setup   all steps, then mark first-run setup done";
 const TTS: &str = "/usr/lib/pantheon/thoth/sherpa-onnx-offline-tts";
 
 fn main() -> ExitCode {
@@ -20,6 +21,7 @@ fn main() -> ExitCode {
     {
         ["name"] => name().map(|n| format!("the assistant is called {n}")),
         ["voice"] => voice().map(|v| format!("the assistant speaks with speaker {v}")),
+        ["replies"] => replies().map(|r| format!("answers are {r}")),
         ["setup"] => setup(),
         _ => {
             eprintln!("{USAGE}");
@@ -99,10 +101,13 @@ fn ra_error(line: &str) -> Result<(), String> {
 fn setup() -> Result<String, String> {
     let n = name()?;
     let v = voice()?;
+    let r = replies()?;
     let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
     let done = gaia::setup_done(&home);
     std::fs::write(&done, "").map_err(|e| format!("{done}: {e}"))?;
-    Ok(format!("setup is done: {n} speaks with speaker {v}"))
+    Ok(format!(
+        "setup is done: {n} speaks with speaker {v}, {r} answers"
+    ))
 }
 
 fn name() -> Result<String, String> {
@@ -142,6 +147,22 @@ fn voice() -> Result<i32, String> {
             Some(gaia::Pick::Save(v)) => {
                 s.save("SPEAKER", &v.to_string())?;
                 return Ok(v);
+            }
+            None => ra_error(&line)?,
+        }
+    }
+    Err("Ra closed the connection".into())
+}
+
+fn replies() -> Result<String, String> {
+    let s = Settings::read()?;
+    let (_ra, lines) = show(gaia::replies_card())?;
+    for line in lines {
+        let line = line.map_err(|e| e.to_string())?;
+        match gaia::replies(&line) {
+            Some(r) => {
+                s.save("REPLIES", &r)?;
+                return Ok(r);
             }
             None => ra_error(&line)?,
         }

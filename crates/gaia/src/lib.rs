@@ -149,3 +149,31 @@ pub fn chosen(speaker: i32) -> String {
 pub fn setup_done(home: &str) -> String {
     format!("{home}/.config/pantheon/setup-done")
 }
+
+/// The "How long should answers be?" card: a tap on Short or Detailed saves it.
+pub fn replies_card() -> Vec<String> {
+    let choice = |id: &str, label: &str| {
+        [
+            json!({"id": format!("{id}_label"), "component": "Text", "text": label}),
+            json!({"id": id, "component": "Button", "child": format!("{id}_label"),
+                   "action": {"event": {"name": "replies", "context": {"replies": id}}}}),
+        ]
+    };
+    let mut components = vec![
+        json!({"id": "root", "component": "Card", "child": "col"}),
+        json!({"id": "col", "component": "Column", "children": ["title", "hint", "choices"]}),
+        json!({"id": "title", "component": "Text", "text": "How long should answers be?", "variant": "h2"}),
+        json!({"id": "hint", "component": "Text", "text": "Short answers are spoken sooner.", "variant": "caption"}),
+        json!({"id": "choices", "component": "Row", "children": ["short", "detailed"]}),
+    ];
+    components.extend(choice("short", "Short"));
+    components.extend(choice("detailed", "Detailed"));
+    lines(Value::Array(components), json!({}))
+}
+
+/// `short` or `detailed` from a tap on the replies card; `None` for any other line.
+pub fn replies(line: &str) -> Option<String> {
+    let v: Value = serde_json::from_str(line).ok()?;
+    let a = v.get("action")?;
+    (a["name"] == "replies").then(|| a["context"]["replies"].as_str().map(String::from))?
+}
