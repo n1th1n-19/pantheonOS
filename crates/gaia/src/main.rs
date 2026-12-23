@@ -6,7 +6,8 @@ use std::os::unix::net::UnixStream;
 use std::process::{Command, ExitCode};
 
 const USAGE: &str = "usage: gaia name    ask for the assistant's name on Ra
-       gaia voice   let the owner hear and pick the assistant's voice on Ra";
+       gaia voice   let the owner hear and pick the assistant's voice on Ra
+       gaia setup   both steps, then mark first-run setup done";
 const TTS: &str = "/usr/lib/pantheon/thoth/sherpa-onnx-offline-tts";
 
 fn main() -> ExitCode {
@@ -19,6 +20,7 @@ fn main() -> ExitCode {
     {
         ["name"] => name().map(|n| format!("the assistant is called {n}")),
         ["voice"] => voice().map(|v| format!("the assistant speaks with speaker {v}")),
+        ["setup"] => setup(),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
@@ -92,6 +94,15 @@ fn ra_error(line: &str) -> Result<(), String> {
         return Err(format!("Ra: {line}"));
     }
     Ok(())
+}
+
+fn setup() -> Result<String, String> {
+    let n = name()?;
+    let v = voice()?;
+    let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
+    let done = gaia::setup_done(&home);
+    std::fs::write(&done, "").map_err(|e| format!("{done}: {e}"))?;
+    Ok(format!("setup is done: {n} speaks with speaker {v}"))
 }
 
 fn name() -> Result<String, String> {
