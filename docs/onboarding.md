@@ -69,4 +69,8 @@ Thoth so the wake phrase becomes "Hey" and the new name ([thoth.md](thoth.md)).
 - Gaia reaches Ra over its socket, so it runs as a user in the `video` group (the `pantheon`
   user is).
 
+`gaia voice` is step 4's voice. Its "Pick a voice" card has one button for each of four speakers of
+the voice model. A tap says "Hello, I am" and the assistant's name in that voice. Save writes
+`SPEAKER=` to the same file and restarts Thoth.
+
 The other steps, the first-boot start and the preseed file come later.

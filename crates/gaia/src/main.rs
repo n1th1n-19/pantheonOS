@@ -1,80 +1,164 @@
-//! `gaia name`: asks the owner on Ra what the assistant is called, saves it for Thoth and restarts
-//! Thoth so the wake phrase follows the new name.
+//! `gaia name` and `gaia voice`: ask the owner on Ra what the assistant is called and how it
+//! sounds, save the answer for Thoth and restart Thoth so it applies.
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Lines, Write};
 use std::os::unix::net::UnixStream;
 use std::process::{Command, ExitCode};
 
-const USAGE: &str = "usage: gaia name   ask for the assistant's name on Ra";
+const USAGE: &str = "usage: gaia name    ask for the assistant's name on Ra
+       gaia voice   let the owner hear and pick the assistant's voice on Ra";
+const TTS: &str = "/usr/lib/pantheon/thoth/sherpa-onnx-offline-tts";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args
+    let done = match args
         .iter()
         .map(String::as_str)
         .collect::<Vec<_>>()
         .as_slice()
     {
-        ["name"] => match name() {
-            Ok(n) => {
-                println!("gaia: the assistant is called {n}");
-                ExitCode::SUCCESS
-            }
-            Err(e) => {
-                eprintln!("gaia: {e}");
-                ExitCode::FAILURE
-            }
-        },
+        ["name"] => name().map(|n| format!("the assistant is called {n}")),
+        ["voice"] => voice().map(|v| format!("the assistant speaks with speaker {v}")),
         _ => {
             eprintln!("{USAGE}");
-            ExitCode::from(2)
+            return ExitCode::from(2);
+        }
+    };
+    match done {
+        Ok(m) => {
+            println!("gaia: {m}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("gaia: {e}");
+            ExitCode::FAILURE
         }
     }
 }
 
-fn name() -> Result<String, String> {
-    let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
-    let conf_path = thoth::owner_conf(&home);
-    let read = |p: &str| std::fs::read_to_string(p).unwrap_or_default();
-    let owner = read(&conf_path);
-    let current = thoth::Config::parse(&format!("{}\n{owner}", read("/etc/pantheon/thoth.conf")));
-    // the keyword model spells the wake phrase; without it any name of the right length goes
-    let pieces = std::fs::read(format!("{}/wake/bpe.model", current.models))
-        .ok()
-        .and_then(|m| thoth::bpe_pieces(&m));
+/// The owner's settings file, its text, and Thoth's settings with it applied.
+struct Settings {
+    path: String,
+    owner: String,
+    current: thoth::Config,
+}
 
+impl Settings {
+    fn read() -> Result<Settings, String> {
+        let home = std::env::var("HOME").map_err(|_| "HOME is not set")?;
+        let path = thoth::owner_conf(&home);
+        let read = |p: &str| std::fs::read_to_string(p).unwrap_or_default();
+        let owner = read(&path);
+        let current =
+            thoth::Config::parse(&format!("{}\n{owner}", read("/etc/pantheon/thoth.conf")));
+        Ok(Settings {
+            path,
+            owner,
+            current,
+        })
+    }
+
+    /// Saves `key` and restarts Thoth so it applies now.
+    fn save(&self, key: &str, value: &str) -> Result<(), String> {
+        if let Some(dir) = std::path::Path::new(&self.path).parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        std::fs::write(&self.path, gaia::set(&self.owner, key, value))
+            .map_err(|e| format!("{}: {e}", self.path))?;
+        let restarted = Command::new("systemctl")
+            .args(["--user", "restart", "pantheon-thoth"])
+            .status()
+            .is_ok_and(|s| s.success());
+        if !restarted {
+            eprintln!("gaia: Thoth did not restart; the change applies at its next start");
+        }
+        Ok(())
+    }
+}
+
+/// Sends `card` to Ra and returns the connection and the lines Ra sends back.
+fn show(card: Vec<String>) -> Result<(UnixStream, Lines<BufReader<UnixStream>>), String> {
     let socket = std::env::var("RA_SOCKET").unwrap_or_else(|_| "/run/ra/ra.sock".into());
     let mut ra = UnixStream::connect(&socket).map_err(|e| format!("{socket}: {e}"))?;
-    for line in gaia::card(&current.name) {
+    for line in card {
         writeln!(ra, "{line}").map_err(|e| e.to_string())?;
     }
     let lines = BufReader::new(ra.try_clone().map_err(|e| e.to_string())?).lines();
+    Ok((ra, lines))
+}
+
+fn ra_error(line: &str) -> Result<(), String> {
+    if line.contains("\"error\"") {
+        return Err(format!("Ra: {line}"));
+    }
+    Ok(())
+}
+
+fn name() -> Result<String, String> {
+    let s = Settings::read()?;
+    // the keyword model spells the wake phrase; without it any name of the right length goes
+    let pieces = std::fs::read(format!("{}/wake/bpe.model", s.current.models))
+        .ok()
+        .and_then(|m| thoth::bpe_pieces(&m));
+    let (mut ra, lines) = show(gaia::card(&s.current.name))?;
     for line in lines {
         let line = line.map_err(|e| e.to_string())?;
         let Some(typed) = gaia::saved(&line) else {
-            if line.contains("\"error\"") {
-                return Err(format!("Ra: {line}"));
-            }
+            ra_error(&line)?;
             continue;
         };
         match gaia::check(&typed, pieces.as_deref()) {
             Err(why) => writeln!(ra, "{}", gaia::error(&why)).map_err(|e| e.to_string())?,
             Ok(n) => {
-                if let Some(dir) = std::path::Path::new(&conf_path).parent() {
-                    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-                }
-                std::fs::write(&conf_path, gaia::set_name(&owner, &n))
-                    .map_err(|e| format!("{conf_path}: {e}"))?;
-                let restarted = Command::new("systemctl")
-                    .args(["--user", "restart", "pantheon-thoth"])
-                    .status()
-                    .is_ok_and(|s| s.success());
-                if !restarted {
-                    eprintln!("gaia: Thoth did not restart; the name applies at its next start");
-                }
+                s.save("NAME", &n)?;
                 return Ok(n);
             }
         }
     }
     Err("Ra closed the connection".into())
+}
+
+fn voice() -> Result<i32, String> {
+    let s = Settings::read()?;
+    let (mut ra, lines) = show(gaia::voice_card(s.current.speaker))?;
+    for line in lines {
+        let line = line.map_err(|e| e.to_string())?;
+        match gaia::picked(&line) {
+            Some(gaia::Pick::Try(v)) => {
+                writeln!(ra, "{}", gaia::chosen(v)).map_err(|e| e.to_string())?;
+                say(&s.current, v);
+            }
+            Some(gaia::Pick::Save(v)) => {
+                s.save("SPEAKER", &v.to_string())?;
+                return Ok(v);
+            }
+            None => ra_error(&line)?,
+        }
+    }
+    Err("Ra closed the connection".into())
+}
+
+/// Plays a short greeting in voice `speaker`. A failure is logged: the owner can still pick.
+fn say(cfg: &thoth::Config, speaker: i32) {
+    let dir = format!("{}/tts", cfg.models);
+    let wav = std::env::temp_dir().join("gaia-voice.wav");
+    let made = Command::new(TTS)
+        .arg(format!("--vits-model={dir}/model.onnx"))
+        .arg(format!("--vits-tokens={dir}/tokens.txt"))
+        .arg(format!("--vits-data-dir={dir}/espeak-ng-data"))
+        .arg(format!("--sid={speaker}"))
+        .arg(format!("--output-filename={}", wav.display()))
+        .arg(format!("Hello, I am {}. How can I help?", cfg.name))
+        .output()
+        .is_ok_and(|o| o.status.success());
+    let played = made
+        && Command::new("paplay")
+            .arg(format!("--device={}", cfg.sink))
+            .arg(&wav)
+            .status()
+            .is_ok_and(|s| s.success());
+    if !played {
+        eprintln!("gaia: could not play voice {speaker}");
+    }
+    let _ = std::fs::remove_file(&wav);
 }

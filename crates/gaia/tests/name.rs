@@ -1,4 +1,4 @@
-use gaia::{card, check, error, saved, set_name};
+use gaia::{card, check, error, saved, set};
 
 fn vocab() -> Vec<(String, f32)> {
     ["▁HE", "Y", "▁", "Z", "ER", "O"]
@@ -51,9 +51,9 @@ fn a_name_must_be_there_and_be_one_the_wake_phrase_can_say() {
 
 #[test]
 fn the_name_replaces_the_old_one_and_keeps_other_settings() {
-    assert_eq!(set_name("", "Zero"), "NAME=Zero\n");
+    assert_eq!(set("", "NAME", "Zero"), "NAME=Zero\n");
     assert_eq!(
-        set_name("SPEAKER=10\nNAME=Pantheon\n", "Zero"),
+        set("SPEAKER=10\nNAME=Pantheon\n", "NAME", "Zero"),
         "SPEAKER=10\nNAME=Zero\n"
     );
 }
